@@ -3236,6 +3236,60 @@ export const readZoom = async (page: Page): Promise<number> => {
   return parseFloat(text.slice(1));
 };
 
+/**
+ * Check whether a number field is shown as invalid: marked invalid, with its error
+ * icon next to it, holding the message of its tooltip. A valid field hides the icon.
+ */
+export const assertNumberFieldInvalid = async (
+  page: Page,
+  inputTestId: string,
+  errorTestId: string,
+  invalid: boolean,
+  message: string
+): Promise<void> => {
+  const error = testId(page, errorTestId);
+  await expect(testId(page, inputTestId)).toHaveAttribute(
+    "aria-invalid",
+    String(invalid)
+  );
+  if (invalid) {
+    await expect(error).toBeVisible();
+    await expect(error).toHaveText(message);
+  } else {
+    await expect(error).toBeHidden();
+  }
+};
+
+/**
+ * Check whether a size field of the resize panel ("resize-width", "default-height", ...)
+ * is shown as invalid
+ */
+export const assertSizeFieldInvalid = (
+  page: Page,
+  fieldName: string,
+  invalid: boolean
+): Promise<void> =>
+  assertNumberFieldInvalid(
+    page,
+    fieldName,
+    `${fieldName}-error`,
+    invalid,
+    "From 1 to 4096 (no decimals)"
+  );
+
+/** Check the open tooltip shows this text, or that no tooltip is open (null) */
+export const assertTooltip = async (
+  page: Page,
+  text: string | null
+): Promise<void> => {
+  if (text === null) {
+    await expect(page.locator(".tooltip")).toBeHidden();
+  } else {
+    await expect(page.locator(".tooltip")).toBeVisible();
+    await expect(page.locator(".tooltip .tooltip-inner")).toHaveText(text);
+  }
+};
+
 /** Check the size of the sprite shown in the bottom bar */
 export const assertSpriteSize = async (
   page: Page,

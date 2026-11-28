@@ -53,9 +53,12 @@ Three tabs: Misc, Grid and Tile mode.
 ### Resize drawer
 
 - `settings.resize` **Resize canvas** sets a new width and height for all
-  frames and layers, in one undo step. No maximum is enforced.
-- `settings.resize-invalid` Resize does nothing while the width or height
-  is empty, 0 or not a number.
+  frames and layers, in one undo step.
+- `settings.resize-invalid` Width and height must be whole numbers from 1
+  to 4096. While a field is empty, 0, not a whole number or too large, it
+  gets a red border and an error icon right after it, and the Resize
+  button is disabled. The icon's tooltip gives the accepted values; it
+  opens when the icon is hovered, focused or tapped, not while typing.
 - `settings.resize-ratio` **Maintain aspect ratio** links width and
   height; unchecked, they can be set independently. An invalid value
   leaves the other field unchanged.

@@ -11,6 +11,7 @@ import { SynchronizedInputs } from "./SynchronizedInputs";
  *        - {Element} heightInput
  *        - {Number} initWidth
  *        - {Number} initHeight
+ *        - {Number} max (optional): largest valid size, no limit by default
  *        - {Function} onChange
  */
 export type SizeInputOptions = {
@@ -18,6 +19,8 @@ export type SizeInputOptions = {
   heightInput: HTMLInputElement;
   initWidth: number;
   initHeight: number;
+  /** Largest valid size: a larger value doesn't change the other input. */
+  max?: number;
   onChange?: () => void;
 };
 
@@ -26,6 +29,7 @@ export class SizeInput {
   heightInput: HTMLInputElement | null;
   initWidth: number;
   initHeight: number;
+  max: number;
   onChange: (() => void) | undefined;
   synchronizedInputs: SynchronizedInputs;
   disableSync: () => void;
@@ -36,6 +40,7 @@ export class SizeInput {
     this.heightInput = options.heightInput;
     this.initWidth = options.initWidth;
     this.initHeight = options.initHeight;
+    this.max = options.max ?? Infinity;
     this.onChange = options.onChange;
 
     this.synchronizedInputs = new SynchronizedInputs({
@@ -83,10 +88,10 @@ export class SizeInput {
    */
   synchronize_(input: EventTarget | null): void {
     const sizeInput = assertInitialized(input, "sizeInput") as HTMLInputElement;
-    const value = NumberField.parse(sizeInput.value);
+    const value = NumberField.parse(sizeInput.value, 1, this.max);
 
     if (value === null) {
-      // Not a whole number from 1: leave the other input as it is.
+      // Not a whole number from 1 to max: leave the other input as it is.
     } else if (sizeInput === this.widthInput) {
       assertInitialized(this.heightInput, "heightInput").value = String(
         Math.round((value * this.initHeight) / this.initWidth)
