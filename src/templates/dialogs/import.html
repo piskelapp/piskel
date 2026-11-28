@@ -25,8 +25,8 @@
     </div>
     <div class="import-section import-subsection">
       <span class="dialog-section-title">Resize to</span>
-      <input type="text" class="textfield import-size-field" autocomplete="off" name="resize-width"/>x
-      <input type="text" class="textfield import-size-field" autocomplete="off" name="resize-height"/>
+      <span data-number-field="resize-width" data-input-class="import-size-field" data-input-test-id="import-resize-width"></span>x
+      <span data-number-field="resize-height" data-input-class="import-size-field" data-input-test-id="import-resize-height"></span>
     </div>
     <div class="import-section import-subsection">
       <span class="import-section-title">Smooth resize</span>
@@ -40,18 +40,19 @@
     </div>
     <div class="import-section import-subsection">
       <span class="dialog-section-title">Frame size</span>
-      <input type="text" class="textfield import-size-field" autocomplete="off" name="frame-size-x"/>x
-      <input type="text" class="textfield import-size-field" autocomplete="off" name="frame-size-y"/>
+      <span data-number-field="frame-size-x" data-input-class="import-size-field" data-input-test-id="import-frame-size-x"></span>x
+      <span data-number-field="frame-size-y" data-input-class="import-size-field" data-input-test-id="import-frame-size-y"></span>
     </div>
     <div class="import-section import-subsection">
       <span class="dialog-section-title">Offset</span>
-      <input type="text" class="textfield import-size-field" autocomplete="off" name="frame-offset-x"/>x
-      <input type="text" class="textfield import-size-field" autocomplete="off" name="frame-offset-y"/>
+      <span data-number-field="frame-offset-x" data-input-class="import-size-field" data-input-test-id="import-frame-offset-x"></span>x
+      <span data-number-field="frame-offset-y" data-input-class="import-size-field" data-input-test-id="import-frame-offset-y"></span>
     </div>
   </form>
   <div class="import-step-buttons">
     <button class="import-back-button button">back</button>
-    <button class="import-next-button button button-primary">next</button>
+    <!-- A disabled button gets no mouse events: the wrapper holds the tooltip saying why it's disabled. -->
+    <span class="import-next-wrapper" rel="tooltip" data-placement="top" data-original-title="" data-test-id="import-next-wrapper"><button class="import-next-button button button-primary">next</button></span>
   </div>
 </div>
 </script>

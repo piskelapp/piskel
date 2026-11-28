@@ -2290,6 +2290,44 @@ export const assertImportType = async (
 export const getWizardField = (page: Page, name: string): Locator =>
   page.locator(`.current-step [name="${name}"]`);
 
+/**
+ * Check whether a size field of the current wizard step is shown as invalid:
+ * the wizard's fields only get a red border, without an error icon.
+ */
+export const assertWizardFieldInvalid = async (
+  page: Page,
+  name: string,
+  invalid: boolean
+): Promise<void> => {
+  const field = getWizardField(page, name);
+  await expect(field).toHaveAttribute("aria-invalid", String(invalid));
+  if (invalid) {
+    await expect(field).toHaveClass(/textfield-invalid/);
+  } else {
+    await expect(field).not.toHaveClass(/textfield-invalid/);
+  }
+};
+
+/**
+ * Check whether the next button of the current wizard step is enabled. When it
+ * is disabled, hovering it shows the reason; when enabled, hovering shows nothing.
+ */
+export const assertWizardNext = async (
+  page: Page,
+  expected: { enabled: true } | { enabled: false; reason: string }
+): Promise<void> => {
+  const nextButton = page.locator(".current-step .import-next-button");
+  if (expected.enabled) {
+    await expect(nextButton).toBeEnabled();
+  } else {
+    await expect(nextButton).toBeDisabled();
+  }
+  await page.locator(".current-step .import-next-wrapper").hover();
+  await assertTooltip(page, expected.enabled ? null : expected.reason);
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".tooltip")).toBeHidden();
+};
+
 /** Type over the value of a field of the current wizard step */
 export const typeInWizardField = async (
   page: Page,

@@ -36,6 +36,15 @@
   display: none;
 }
 
+.import-next-wrapper {
+  display: inline-block;
+}
+
+/* Let the wrapper get the hover, to show why the button is disabled. */
+.import-next-wrapper .button[disabled] {
+  pointer-events: none;
+}
+
 /**
  * IMAGE IMPORT STEP
  */
@@ -113,7 +122,11 @@
   vertical-align: sub;
 }
 
-.import-size-field:nth-of-type(2) {
+.import-subsection .number-field {
+  margin-right: 8px;
+}
+
+.import-subsection .number-field + .number-field {
   margin-left: 5px;
 }
 

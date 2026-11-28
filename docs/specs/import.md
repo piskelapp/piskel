@@ -62,7 +62,12 @@ top-left corner.
   given size (keeping its aspect ratio), with or without smoothing. The size
   defaults to the size of the image.
 - `import.resize-aspect` Typing in one resize field updates the other to keep the
-  image's aspect ratio, rounded to the nearest pixel.
+  image's aspect ratio, rounded to the nearest pixel. An invalid value leaves the
+  other field unchanged.
+- `import.resize-invalid` The resize width and height must be whole numbers from
+  1, with no upper limit. While one is invalid, it gets a red border. With
+  **single image** selected, the **next** button (**import** for an empty sprite)
+  is then disabled, and hovering it names the section of the field to fix.
 - `import.resize-smoothing` Smooth resize is on by default and blends pixels when
   resizing. Turned off, resized pixels keep hard edges and their exact colors.
 
@@ -83,8 +88,11 @@ top-left corner.
 - `import.sheet-grid` With **spritesheet** selected, a grid on the preview shows
   the frames that will be cut, and updates as the fields change. It's hidden with
   **single image**.
-- `import.sheet-invalid` When importing or drawing the grid, a frame size below 1
-  becomes 1, an offset below 0 becomes 0, and text counts as those minimums.
+- `import.sheet-invalid` The frame width and height must be whole numbers from 1,
+  and the offset whole numbers from 0, with no upper limit. While one is invalid,
+  it gets a red border and the grid is hidden. With **spritesheet** selected, the
+  **next** button is then disabled, and hovering it names the section of the
+  first field to fix.
 
 **Animated GIFs:**
 
@@ -158,3 +166,7 @@ top-left corner.
 ## UI and shortcuts
 
 Import drawer, import wizard dialog. No shortcuts.
+
+The size fields of the image import step show an invalid value with a red border
+only, without the error icon of the settings' number fields. The accepted values
+are in the field's title.

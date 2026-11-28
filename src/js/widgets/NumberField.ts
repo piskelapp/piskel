@@ -17,6 +17,12 @@ export type NumberFieldOptions = {
   min?: number;
   /** Largest accepted value, no limit by default. */
   max?: number;
+  /**
+   * Show the error icon next to an invalid field, true by default. Without it,
+   * an invalid field only gets the red border, and the accepted values are in
+   * the input's title.
+   */
+  errorIcon?: boolean;
 };
 
 /**
@@ -26,14 +32,16 @@ export type NumberFieldOptions = {
  * element of the form. While its value is invalid, the input gets a red border
  * and the error icon next to it is shown. The icon's tooltip gives the accepted
  * values: it shows when the icon is hovered (Bootstrap's tooltips), or focused
- * with the keyboard or a tap.
+ * with the keyboard or a tap. With errorIcon: false, there is no icon, and the
+ * accepted values are in the input's title.
  *
  * The field doesn't listen to its input: call validate() when the value may
  * have changed, or put it in a NumberFieldGroup.
  */
 export class NumberField {
   input: HTMLInputElement;
-  error: HTMLElement;
+  /** The error icon, or null if the field has none. */
+  error: HTMLElement | null;
   min: number;
   max: number;
 
@@ -64,24 +72,31 @@ export class NumberField {
 
     const data = options.placeholder.dataset;
     const name = data.numberField ?? "";
+    const message =
+      this.max === Infinity
+        ? this.min + " or more (no decimals)"
+        : "From " + this.min + " to " + this.max + " (no decimals)";
     const field = Template.createFromHTML(
       Template.getAndReplace("number-field-template", {
         name,
         inputClass: data.inputClass ?? "",
         inputTestId: data.inputTestId ?? name,
         errorId: data.errorId ?? name + "-error",
-        message:
-          this.max === Infinity
-            ? this.min + " or more (no decimals)"
-            : "From " + this.min + " to " + this.max + " (no decimals)"
+        message
       })
     );
     options.placeholder.replaceWith(field);
     this.input = field.querySelector("input") as HTMLInputElement;
     this.error = field.querySelector(".number-field-error") as HTMLElement;
 
-    EventUtils.addEventListener(this.error, "focus", this.showTooltip_, this);
-    EventUtils.addEventListener(this.error, "blur", this.hideTooltip_, this);
+    if (options.errorIcon === false) {
+      this.error.remove();
+      this.error = null;
+      this.input.title = message;
+    } else {
+      EventUtils.addEventListener(this.error, "focus", this.showTooltip_, this);
+      EventUtils.addEventListener(this.error, "blur", this.hideTooltip_, this);
+    }
   }
 
   destroy(): void {
@@ -104,6 +119,9 @@ export class NumberField {
     const valid = this.isValid();
     this.input.classList.toggle("textfield-invalid", !valid);
     this.input.setAttribute("aria-invalid", String(!valid));
+    if (!this.error) {
+      return valid;
+    }
     // Only describe the field with its error message while it's shown.
     if (valid) {
       this.input.removeAttribute("aria-describedby");
@@ -120,11 +138,15 @@ export class NumberField {
   }
 
   showTooltip_(): void {
-    $(this.error).tooltip("show");
+    if (this.error) {
+      $(this.error).tooltip("show");
+    }
   }
 
   hideTooltip_(): void {
-    $(this.error).tooltip("hide");
+    if (this.error) {
+      $(this.error).tooltip("hide");
+    }
   }
 }
 
