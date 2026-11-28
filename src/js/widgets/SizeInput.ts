@@ -1,4 +1,5 @@
 import { assertInitialized } from "@/utils/core";
+import { NumberField } from "./NumberField";
 import { SynchronizedInputs } from "./SynchronizedInputs";
 
 /**
@@ -82,12 +83,11 @@ export class SizeInput {
    */
   synchronize_(input: EventTarget | null): void {
     const sizeInput = assertInitialized(input, "sizeInput") as HTMLInputElement;
-    let value = parseInt(sizeInput.value, 10);
-    if (isNaN(value)) {
-      value = 0;
-    }
+    const value = NumberField.parse(sizeInput.value);
 
-    if (sizeInput === this.widthInput) {
+    if (value === null) {
+      // Not a whole number from 1: leave the other input as it is.
+    } else if (sizeInput === this.widthInput) {
       assertInitialized(this.heightInput, "heightInput").value = String(
         Math.round((value * this.initHeight) / this.initWidth)
       );
