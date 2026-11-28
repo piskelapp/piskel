@@ -10,9 +10,11 @@
     </div>
     <div class="settings-item export-resize">
       <span class="resize-label">Resolution</span>
-      <input type="text" class="textfield  resize-field  resize-width" data-test-id="export-width-input" autocomplete="off" name="resize-width"/>
-      <div class="resize-label">x</div>
-      <input type="text" class="textfield  resize-field  resize-height" data-test-id="export-height-input" autocomplete="off" name="resize-height"/>
+      <div class="export-resize-fields">
+        <span data-number-field="resize-width" data-input-class="resize-field resize-width" data-input-test-id="export-width-input" data-error-id="export-width-error"></span>
+        <div class="resize-label">x</div>
+        <span data-number-field="resize-height" data-input-class="resize-field resize-height" data-input-test-id="export-height-input" data-error-id="export-height-error"></span>
+      </div>
     </div>
     <div class="export-tabs tab-list">
       <div class="export-tab tab-item" data-tab-id="gif" data-test-id="export-tab-gif">GIF</div>
