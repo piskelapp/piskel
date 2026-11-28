@@ -23,6 +23,7 @@ only when the user asks.
 
 - Look for bugs the change introduces, and for bugs it leaves in the code it
   touches.
+- Check the code against [docs/architecture.md](../../../docs/architecture.md).
 - **Verify each finding before reporting it.** Read the callee, follow the
   data, and check that the failure can happen through the UI. Drop findings
   that can't: for example, a write that only ever goes to `colors[-1]` changes

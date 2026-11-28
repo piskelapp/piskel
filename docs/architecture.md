@@ -54,6 +54,24 @@ says what went wrong:
   went wrong, such as `Not a color line: …`, or handle `null` where the code
   already does, as when `getPixel` returns `null` outside the frame.
 
+## Stored values
+
+Never trust a value read from storage: local storage, IndexedDB, or a saved
+file. It may have been written by an older version of Piskel with other
+rules, edited by the user or an extension, or corrupted. A bad value must not
+reach the rest of the code, where it fails far from its cause, at every
+startup.
+
+- Parse and check the value where it's read, and return a value of the
+  declared type, falling back to the default when it's invalid. Until it's
+  checked, a parsed value is `unknown`.
+- Keep the check next to the read, in one getter that every reader uses.
+  Don't read the raw value elsewhere.
+- Use the same rules as the field that saves the value, so a stored value is
+  valid exactly when the field would accept it.
+- Cover it with an e2e test that stores a bad value before the editor loads,
+  and checks the fallback and that there's no page error.
+
 ## Modules and imports
 
 - Only named exports. No import cycles. No IIFEs in modules.
