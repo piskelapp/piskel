@@ -8,7 +8,12 @@ import {
   gridFromColorRows,
   getAddLayerButton,
   assertCurrentLayer,
+  assertNumberFieldInvalid,
+  assertFps,
+  testId,
 } from "../../../testutils";
+
+const FPS_MESSAGE = '1 or more (no decimals)';
 
 test.use({ viewport: { width: 1280, height: 720 } });
 
@@ -96,11 +101,51 @@ test.describe('Preferences — Misc tab', () => {
     await expect(page.locator('.layer-opacity-text')).toContainText('0.20');
   });
 
-  test('max FPS should default to 24', { tag: ['@settings.max-fps'] }, async ({ page }) => {
+  test('max FPS should default to 24, and revert an invalid value', { tag: ['@settings.max-fps'] }, async ({ page }) => {
     await openEditor(page);
     await openMiscPreferences(page);
+    const maxFpsInput = testId(page, 'max-fps');
+    await expect(maxFpsInput).toHaveValue('24');
+    await assertNumberFieldInvalid(page, 'max-fps', 'max-fps-error', false, FPS_MESSAGE);
 
-    await expect(page.locator('.max-fps-input')).toHaveValue('24');
+    // While typing letters, the field shows the error icon.
+    await maxFpsInput.fill('abc');
+    await assertNumberFieldInvalid(page, 'max-fps', 'max-fps-error', true, FPS_MESSAGE);
+
+    // Leaving the field reverts the value, and hides the icon.
+    await maxFpsInput.blur();
+    await expect(maxFpsInput).toHaveValue('24');
+    await assertNumberFieldInvalid(page, 'max-fps', 'max-fps-error', false, FPS_MESSAGE);
+
+    // A large valid value is kept: there is no upper limit. It's still there after
+    // closing and reopening the drawer.
+    await maxFpsInput.fill('1000');
+    await assertNumberFieldInvalid(page, 'max-fps', 'max-fps-error', false, FPS_MESSAGE);
+    await maxFpsInput.blur();
+    await closeMiscPreferences(page);
+    await openMiscPreferences(page);
+    await expect(maxFpsInput).toHaveValue('1000');
+  });
+
+  test('an invalid max FPS saved by an older version should be replaced by 24', { tag: ['@settings.max-fps'] }, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+
+    // Simulate a negative max FPS, which older versions saved as typed.
+    await page.addInitScript(() => {
+      window.localStorage.setItem('MAX_FPS', JSON.stringify(-5));
+    });
+    await openEditor(page);
+
+    // The FPS slider goes up to 24, and the sprite keeps its 12 FPS.
+    await expect(testId(page, 'fps-slider')).toHaveAttribute('max', '24');
+    await assertFps(page, 12);
+
+    // The preference shows 24 too.
+    await openMiscPreferences(page);
+    await expect(testId(page, 'max-fps')).toHaveValue('24');
+    await assertNumberFieldInvalid(page, 'max-fps', 'max-fps-error', false, FPS_MESSAGE);
+    expect(errors).toEqual([]);
   });
 
   // ─── Canvas background screenshots ────────────────────────────

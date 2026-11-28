@@ -1,6 +1,7 @@
 import { Dom } from "@/utils/Dom";
 import { UserSettings } from "@/utils/UserSettings";
 import { assertInitialized } from "@/utils/core";
+import { NumberField, NumberFieldGroup } from "@/widgets/NumberField";
 import type { PublicPiskelController } from "@/controller/piskel/PublicPiskelController";
 import { AbstractSettingController } from "@/controller/settings/AbstractSettingController";
 import type { PreferencesController } from "@/controller/settings/PreferencesController";
@@ -9,6 +10,20 @@ export class MiscPreferencesController extends AbstractSettingController {
   piskelController: PublicPiskelController;
   preferencesController: PreferencesController;
   backgroundContainer: HTMLElement | undefined;
+  maxFpsField: NumberField | undefined;
+  maxFpsValidation: NumberFieldGroup | undefined;
+
+  /**
+   * Returns the maximum FPS from the user settings. The stored value is
+   * sanitized: older versions saved any number parseInt read, such as -5.
+   */
+  static getMaxFps(): number {
+    const maxFps = UserSettings.get(UserSettings.MAX_FPS);
+    return (
+      NumberField.parse(String(maxFps)) ??
+      UserSettings.KEY_TO_DEFAULT_VALUE_MAP_.MAX_FPS
+    );
+  }
 
   constructor(
     piskelController: PublicPiskelController,
@@ -39,9 +54,18 @@ export class MiscPreferencesController extends AbstractSettingController {
     }
 
     // Max FPS
-    const maxFpsInput = Dom.getElement<HTMLInputElement>(".max-fps-input");
-    maxFpsInput.value = String(UserSettings.get(UserSettings.MAX_FPS));
-    this.addEventListener(maxFpsInput, "change", this.onMaxFpsChange_);
+    this.maxFpsField = new NumberField({
+      placeholder: Dom.getElement<HTMLElement>('[data-number-field="max-fps"]')
+    });
+    this.maxFpsField.input.value = String(
+      MiscPreferencesController.getMaxFps()
+    );
+    this.maxFpsValidation = new NumberFieldGroup([this.maxFpsField]);
+    this.addEventListener(
+      this.maxFpsField.input,
+      "change",
+      this.onMaxFpsChange_
+    );
 
     // Color format
     const colorFormat = UserSettings.get(UserSettings.COLOR_FORMAT);
@@ -103,13 +127,20 @@ export class MiscPreferencesController extends AbstractSettingController {
     );
   }
 
-  onMaxFpsChange_(evt: Event): void {
-    const target = evt.target as HTMLInputElement;
-    const fps = parseInt(target.value, 10);
-    if (fps && !isNaN(fps)) {
+  destroy(): void {
+    this.maxFpsValidation?.destroy();
+    super.destroy();
+  }
+
+  /** Save a valid maximum FPS; revert an invalid one when the field is left. */
+  onMaxFpsChange_(): void {
+    const field = assertInitialized(this.maxFpsField, "maxFpsField");
+    const fps = field.getValue();
+    if (fps !== null) {
       UserSettings.set(UserSettings.MAX_FPS, fps);
     } else {
-      target.value = String(UserSettings.get(UserSettings.MAX_FPS));
+      field.input.value = String(MiscPreferencesController.getMaxFps());
+      field.validate();
     }
   }
 

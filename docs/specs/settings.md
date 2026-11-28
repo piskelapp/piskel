@@ -29,7 +29,11 @@ Three tabs: Misc, Grid and Tile mode.
   opacity of a layer itself, set with the α button of the layer: the two are
   multiplied.
 - `settings.max-fps` **Maximum FPS** (Misc): upper bound of the preview
-  FPS slider, 24 by default. An invalid value is reverted. See
+  FPS slider, 24 by default. A whole number from 1, with no upper limit.
+  While the value is invalid, the field gets a red border and an error
+  icon right after it, whose tooltip gives the accepted values. Leaving
+  the field reverts an invalid value. An invalid value already saved by an
+  older version is replaced by the default value. See
   [preview.md](preview.md) for its effect on the sprite's FPS.
 - `settings.color-format` **Color format** (Misc): hex or RGB in the color
   pickers, hex by default.

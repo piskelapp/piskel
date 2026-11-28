@@ -9,6 +9,7 @@ import { TooltipFormatter } from "@/utils/TooltipFormatter";
 import { UserSettings } from "@/utils/UserSettings";
 import { assertInitialized } from "@/utils/core";
 import type { PublicPiskelController } from "@/controller/piskel/PublicPiskelController";
+import { MiscPreferencesController } from "@/controller/settings/preferences/MiscPreferencesController";
 import type { PreviewController } from "./PreviewController";
 
 type PreviewSize = {
@@ -275,7 +276,7 @@ export class PreviewActionsController {
   }
 
   updateMaxFPS_(): void {
-    const maxFps = UserSettings.get(UserSettings.MAX_FPS);
+    const maxFps = MiscPreferencesController.getMaxFps();
     this.fpsRangeInput.setAttribute("max", String(maxFps));
     this.piskelController.setFPS(
       Math.min(maxFps, this.piskelController.getFPS())
