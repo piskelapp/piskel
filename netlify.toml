@@ -5,6 +5,8 @@
 [build]
   command = "npm run build"
   publish = "dest/prod"
+  # Only pull requests get built: skip master (exiting 0 skips the build).
+  ignore = '[ "$CONTEXT" = "production" ]'
 
 [build.environment]
   # Same as CI.
