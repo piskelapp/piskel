@@ -154,13 +154,9 @@ See [import.md](specs/import.md).
   the frame picker move two frames at a time. `InsertLocation.onShow` calls the
   widget's `init` on every show, which likely adds its listeners again.
 - The wizard gets stuck without a message when the sizes give no usable frames: a
-  frame size larger than the image or an offset past its edge (no frames to cut),
-  or a resize field that's empty, 0 or text. Clicking next does nothing, and only
-  the console shows an error (`ImageImport.onNextClick`).
-- Frame size and offset fields are rewritten on every key press
-  (`ImageImport.synchronizeFrameFields_`). Clearing a frame size with Backspace
-  makes it `1`, so typing `2` then gives `12`, and typing `-3` in an offset gives
-  `03`. Selecting the value and typing over it works.
+  frame size larger than the image or an offset past its edge (no frames to cut).
+  Clicking next does nothing, and only the console shows an error
+  (`ImageImport.onNextClick`).
 - Wrong file types are rejected without telling the user: a non-`.piskel`
   file in "Browse .piskel files", a non-image in "Browse images", several
   files in the wizard, or a palette file that fails to load on drop only
@@ -255,15 +251,6 @@ See [selection.md](specs/selection.md).
   it's moving (`BaseSelect.isMovingContent_`).
 - Undoing while moving content restores the original pixels, but the content keeps
   moving. Committing then adds it at the new position, so the move becomes a copy.
-
-## Settings
-
-See [settings.md](specs/settings.md).
-
-- The resize panel doesn't respect the 4096 cap of the default size
-  (`Constants.MAX_DEFAULT_WIDTH` / `MAX_DEFAULT_HEIGHT`): a sprite can be resized
-  to a width of 5000. `ResizeController.onResizeFormSubmit_` doesn't use
-  `ResizeUtils.sanitizeSize`.
 
 ## Transformations
 

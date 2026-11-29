@@ -2,6 +2,7 @@ import { Events } from "@/Events";
 import { Dom } from "@/utils/Dom";
 import { UserSettings } from "@/utils/UserSettings";
 import { assertInitialized } from "@/utils/core";
+import { NumberField, NumberFieldGroup } from "@/widgets/NumberField";
 import { SizeInput } from "@/widgets/SizeInput";
 import { Tabs } from "@/widgets/Tabs";
 import type { PublicPiskelController } from "@/controller/piskel/PublicPiskelController";
@@ -37,6 +38,10 @@ export class ExportController extends AbstractSettingController {
   widthInput: HTMLInputElement | undefined;
   heightInput: HTMLInputElement | undefined;
   sizeInputWidget: SizeInput | undefined;
+  widthField: NumberField | undefined;
+  sizeValidation: NumberFieldGroup | undefined;
+  /** Zoom of the last valid width, used by the exports while the width is invalid. */
+  lastValidZoom = 1;
 
   constructor(piskelController: PublicPiskelController) {
     super();
@@ -57,13 +62,20 @@ export class ExportController extends AbstractSettingController {
     this.addEventListener(this.scaleInput, "change", this.onScaleChange_);
     this.addEventListener(this.scaleInput, "input", this.onScaleChange_);
 
-    this.widthInput = Dom.getElement<HTMLInputElement>(
-      ".export-resize .resize-width"
-    );
-    this.heightInput = Dom.getElement<HTMLInputElement>(
-      ".export-resize .resize-height"
-    );
+    this.widthField = new NumberField({
+      placeholder: Dom.getElement<HTMLElement>(
+        '.export-resize [data-number-field="resize-width"]'
+      )
+    });
+    const heightField = new NumberField({
+      placeholder: Dom.getElement<HTMLElement>(
+        '.export-resize [data-number-field="resize-height"]'
+      )
+    });
+    this.widthInput = this.widthField.input;
+    this.heightInput = heightField.input;
     const scale = UserSettings.get(UserSettings.EXPORT_SCALE);
+    this.lastValidZoom = scale;
     this.sizeInputWidget = new SizeInput({
       widthInput: this.widthInput,
       heightInput: this.heightInput,
@@ -71,6 +83,8 @@ export class ExportController extends AbstractSettingController {
       initHeight: this.piskelController.getHeight() * scale,
       onChange: this.onSizeInputChange_
     });
+    // Created after the SizeInput widget, to check both fields once they are synchronized.
+    this.sizeValidation = new NumberFieldGroup([this.widthField, heightField]);
 
     this.onSizeInputChange_();
 
@@ -81,6 +95,7 @@ export class ExportController extends AbstractSettingController {
 
   destroy(): void {
     assertInitialized(this.sizeInputWidget, "sizeInputWidget").destroy();
+    this.sizeValidation?.destroy();
     this.tabsWidget.destroy();
     super.destroy();
   }
@@ -94,6 +109,8 @@ export class ExportController extends AbstractSettingController {
         assertInitialized(this.sizeInputWidget, "sizeInputWidget").setWidth(
           this.piskelController.getWidth() * value
         );
+        // Setting the width from code fires no input event: check the fields here.
+        this.sizeValidation?.validate();
       }
       UserSettings.set(UserSettings.EXPORT_SCALE, value);
     }
@@ -107,10 +124,6 @@ export class ExportController extends AbstractSettingController {
 
   onSizeInputChange_(): void {
     const zoom = this.getExportZoom();
-    if (isNaN(zoom)) {
-      return;
-    }
-
     this.updateScaleText_(zoom);
     $.publish(Events.EXPORT_SCALE_CHANGED);
 
@@ -122,10 +135,15 @@ export class ExportController extends AbstractSettingController {
     }
   }
 
+  /**
+   * The export zoom from the width field. While the width is invalid, the zoom
+   * of the last valid width.
+   */
   getExportZoom(): number {
-    return (
-      parseInt(assertInitialized(this.widthInput, "widthInput").value, 10) /
-      this.piskelController.getWidth()
-    );
+    const width = assertInitialized(this.widthField, "widthField").getValue();
+    if (width !== null) {
+      this.lastValidZoom = width / this.piskelController.getWidth();
+    }
+    return this.lastValidZoom;
   }
 }

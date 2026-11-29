@@ -21,7 +21,14 @@ import {
   typeInWizardField,
   waitForGrid,
   assertColorRows,
+  assertSpriteSize,
+  assertWizardFieldInvalid,
+  assertWizardNext,
 } from "../../testutils";
+
+const RESIZE_TO_REASON = 'Fix fields for "Resize to"';
+const FRAME_SIZE_REASON = 'Fix fields for "Frame size"';
+const OFFSET_REASON = 'Fix fields for "Offset"';
 
 /** Open the wizard with an image, from an empty sprite so that it imports directly */
 const openWizardWithImage = async (page: Page, rows: string[], name = 'image.png') => {
@@ -187,6 +194,47 @@ test.describe('Importing as a single image', () => {
     const blended = colorsAcrossTheEdge.filter((color) => color !== colorToInt('#FF0000') && color !== TRANSPARENT);
     expect(blended.length).toBeGreaterThan(0);
   });
+
+  test('should show an invalid size and disable next until it is fixed', { tag: ['@import.resize-invalid', '@import.resize-aspect'] }, async ({ page }) => {
+    await openWizardWithImage(page, [
+      'XXXX',
+      '....',
+    ]);
+    await assertWizardNext(page, { enabled: true });
+
+    // Letters, then 0: only the width is invalid, the height keeps its value.
+    for (const value of ['abc', '0']) {
+      await getWizardField(page, 'resize-width').fill(value);
+      await assertWizardFieldInvalid(page, 'resize-width', true);
+      await assertWizardFieldInvalid(page, 'resize-height', false);
+      await expect(getWizardField(page, 'resize-height')).toHaveValue('2');
+      await assertWizardNext(page, { enabled: false, reason: RESIZE_TO_REASON });
+    }
+
+    // The field has no error icon: its title gives the accepted values.
+    await expect(page.locator('.current-step .number-field-error')).toHaveCount(0);
+    await expect(getWizardField(page, 'resize-width')).toHaveAttribute('title', '1 or more (no decimals)');
+
+    // There is no upper limit: a width above 4096 is valid, and the height follows.
+    await getWizardField(page, 'resize-width').fill('5000');
+    await assertWizardFieldInvalid(page, 'resize-width', false);
+    await expect(getWizardField(page, 'resize-height')).toHaveValue('2500');
+
+    // The invalid width only blocks a single image import.
+    await getWizardField(page, 'resize-width').fill('abc');
+    await selectImportType(page, 'sheet');
+    await assertWizardNext(page, { enabled: true });
+    await selectImportType(page, 'single');
+    await assertWizardNext(page, { enabled: false, reason: RESIZE_TO_REASON });
+
+    // A valid width: the height follows the ratio again, and the image can be imported.
+    await getWizardField(page, 'resize-width').fill('8');
+    await expect(getWizardField(page, 'resize-height')).toHaveValue('4');
+    await assertWizardFieldInvalid(page, 'resize-width', false);
+    await assertWizardNext(page, { enabled: true });
+    await finishImport(page);
+    await assertSpriteSize(page, 8, 4);
+  });
 });
 
 test.describe('Importing as a spritesheet', () => {
@@ -315,16 +363,33 @@ test.describe('Importing as a spritesheet', () => {
   const invalidFrameSizes = ['0', 'ab'];
 
   for (const value of invalidFrameSizes) {
-    test(`should use a frame size of 1 instead of "${value}"`, { tag: ['@import.sheet-invalid'] }, async ({ page }) => {
+    test(`should show a frame size of "${value}" as invalid and disable next`, { tag: ['@import.sheet-invalid'] }, async ({ page }) => {
       await openWizardWithImage(page, [
         'X.',
         '.X',
       ]);
       await selectImportType(page, 'sheet');
+      await expect(getSpritesheetGrid(page)).toBeVisible();
 
-      // Paste the value.
+      // Paste the value: the field is invalid, the grid is hidden and next is disabled.
       await getWizardField(page, 'frame-size-x').fill(value);
-      await getWizardField(page, 'frame-size-y').fill(value);
+      await assertWizardFieldInvalid(page, 'frame-size-x', true);
+      await assertWizardFieldInvalid(page, 'frame-size-y', false);
+      await expect(getSpritesheetGrid(page)).toBeHidden();
+      await assertWizardNext(page, { enabled: false, reason: FRAME_SIZE_REASON });
+
+      // The invalid frame size only blocks a spritesheet import.
+      await selectImportType(page, 'single');
+      await assertWizardNext(page, { enabled: true });
+      await selectImportType(page, 'sheet');
+      await assertWizardNext(page, { enabled: false, reason: FRAME_SIZE_REASON });
+
+      // A valid frame size: the grid is back, and the image can be imported.
+      await getWizardField(page, 'frame-size-x').fill('1');
+      await getWizardField(page, 'frame-size-y').fill('1');
+      await assertWizardFieldInvalid(page, 'frame-size-x', false);
+      await expect(getSpritesheetGrid(page)).toBeVisible();
+      await assertWizardNext(page, { enabled: true });
       await finishImport(page);
 
       // The image is cut in 1x1 cells, and the empty ones are skipped.
@@ -335,15 +400,29 @@ test.describe('Importing as a spritesheet', () => {
   const invalidOffsets = ['-3', 'ab'];
 
   for (const value of invalidOffsets) {
-    test(`should use an offset of 0 instead of "${value}"`, { tag: ['@import.sheet-invalid'] }, async ({ page }) => {
+    test(`should show an offset of "${value}" as invalid and disable next`, { tag: ['@import.sheet-invalid'] }, async ({ page }) => {
       await openWizardWithImage(page, FOUR_CELLS);
       await selectImportType(page, 'sheet');
       await typeInWizardField(page, 'frame-size-x', '2');
       await typeInWizardField(page, 'frame-size-y', '2');
 
-      // Paste the value.
+      // Paste the value: the field is invalid, the grid is hidden and next is disabled.
       await getWizardField(page, 'frame-offset-x').fill(value);
-      await getWizardField(page, 'frame-offset-y').fill(value);
+      await assertWizardFieldInvalid(page, 'frame-offset-x', true);
+      await assertWizardFieldInvalid(page, 'frame-offset-y', false);
+      await expect(getSpritesheetGrid(page)).toBeHidden();
+      await assertWizardNext(page, { enabled: false, reason: OFFSET_REASON });
+
+      // With the frame size invalid too, the tooltip names the first section to fix.
+      await getWizardField(page, 'frame-size-x').fill('0');
+      await assertWizardNext(page, { enabled: false, reason: FRAME_SIZE_REASON });
+
+      // Valid values again: the grid is back, and the image can be imported.
+      await getWizardField(page, 'frame-size-x').fill('2');
+      await getWizardField(page, 'frame-offset-x').fill('0');
+      await assertWizardFieldInvalid(page, 'frame-offset-x', false);
+      await expect(getSpritesheetGrid(page)).toBeVisible();
+      await assertWizardNext(page, { enabled: true });
       await finishImport(page);
 
       // The cells start at the top left corner.

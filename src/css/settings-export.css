@@ -98,13 +98,20 @@
   margin-right: 10px;
 }
 
-.export-resize > .resize-field {
+.export-resize .resize-field {
   width: 70px;
 }
 
-.export-resize > .resize-label {
+.export-resize .resize-label {
   height: 23px;
   line-height: 23px;
+}
+
+/* The width, "x" and height stay on one line: the row can only wrap after "Resolution". */
+.export-resize-fields {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
 .export-panel-header {

@@ -4,8 +4,10 @@ import {
   assertColorRows,
   assertCurrentLayer,
   assertFrameCount,
+  assertNumberFieldInvalid,
   clickTool,
   downloadGifExport,
+  downloadPngExport,
   drawAtPixel,
   getAddFrameButton,
   getAddLayerButton,
@@ -18,6 +20,8 @@ import {
   setPrimaryColor,
   testId,
 } from "../../testutils";
+
+const RESOLUTION_MESSAGE = '1 or more (no decimals)';
 
 // The sprites are 2x2 or 4x4, so that the exported images read at a glance.
 
@@ -154,7 +158,7 @@ test.describe('Export extras — scale slider', () => {
     ]);
   });
 
-  test('changing width input should update scale and height', { tag: ['@export.resolution'] }, async ({ page }) => {
+  test('changing width input should update scale and height', { tag: ['@export.resolution', '@export.resolution-invalid'] }, async ({ page }) => {
     await openEditor(page);
     await setPiskelFromGrid(page, gridFromColorRows([
       'R...',
@@ -171,5 +175,37 @@ test.describe('Export extras — scale slider', () => {
     await widthInput.dispatchEvent('change');
     await expect(testId(page, 'export-height-input')).toHaveValue('8');
     await expect(testId(page, 'export-scale-text')).toContainText('2');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, RESOLUTION_MESSAGE);
+
+    // Letters in the width: it shows the error icon, the height and the scale stay.
+    await widthInput.fill('abc');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', true, RESOLUTION_MESSAGE);
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', false, RESOLUTION_MESSAGE);
+    await expect(testId(page, 'export-height-input')).toHaveValue('8');
+    await expect(testId(page, 'export-scale-text')).toContainText('2');
+
+    // The PNG export keeps the last valid resolution, 8x8.
+    const png = await downloadPngExport(page);
+    expect(png.width).toBe(8);
+    expect(png.height).toBe(8);
+
+    // Moving the scale slider to 3 replaces the letters with a valid 12x12 resolution:
+    // neither field shows the error icon any more.
+    await testId(page, 'export-scale-slider').fill('3');
+    await expect(widthInput).toHaveValue('12');
+    await expect(testId(page, 'export-height-input')).toHaveValue('12');
+    await expect(testId(page, 'export-scale-text')).toContainText('3');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, RESOLUTION_MESSAGE);
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', false, RESOLUTION_MESSAGE);
+
+    // Letters in the height, then the scale slider back to 2: the height is valid again too.
+    const heightInput = testId(page, 'export-height-input');
+    await heightInput.fill('abc');
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', true, RESOLUTION_MESSAGE);
+    await testId(page, 'export-scale-slider').fill('2');
+    await expect(widthInput).toHaveValue('8');
+    await expect(heightInput).toHaveValue('8');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, RESOLUTION_MESSAGE);
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', false, RESOLUTION_MESSAGE);
   });
 });

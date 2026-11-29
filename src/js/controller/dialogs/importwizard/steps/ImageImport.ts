@@ -4,6 +4,8 @@ import { CanvasUtils } from "@/utils/CanvasUtils";
 import { Dom } from "@/utils/Dom";
 import { FileUtils } from "@/utils/FileUtils";
 import { assertInitialized } from "@/utils/core";
+import { NumberField, NumberFieldGroup } from "@/widgets/NumberField";
+import { SizeInput } from "@/widgets/SizeInput";
 import type { PublicPiskelController } from "@/controller/piskel/PublicPiskelController";
 import type { ImportWizard } from "@/controller/dialogs/importwizard/ImportWizard";
 import { AbstractImportStep } from "./AbstractImportStep";
@@ -15,13 +17,16 @@ export class ImageImport extends AbstractImportStep {
   fileNameContainer: HTMLElement | undefined;
   singleImportType: HTMLInputElement | null | undefined;
   sheetImportType: HTMLInputElement | null | undefined;
-  resizeWidth: HTMLInputElement | undefined;
-  resizeHeight: HTMLInputElement | undefined;
+  resizeWidth: NumberField | undefined;
+  resizeHeight: NumberField | undefined;
   smoothResize: HTMLInputElement | undefined;
-  frameSizeX: HTMLInputElement | undefined;
-  frameSizeY: HTMLInputElement | undefined;
-  frameOffsetX: HTMLInputElement | undefined;
-  frameOffsetY: HTMLInputElement | undefined;
+  frameSizeX: NumberField | undefined;
+  frameSizeY: NumberField | undefined;
+  frameOffsetX: NumberField | undefined;
+  frameOffsetY: NumberField | undefined;
+  /** Keeps the image's ratio between the resize fields. */
+  resizeSizeInput: SizeInput | undefined;
+  fieldsValidation: NumberFieldGroup | undefined;
 
   constructor(
     piskelController: PublicPiskelController,
@@ -56,35 +61,17 @@ export class ImageImport extends AbstractImportStep {
       "[name=import-type][value=sheet]"
     );
 
-    this.resizeWidth = Dom.getElement<HTMLInputElement>(
-      "[name=resize-width]",
-      this.container
-    );
-    this.resizeHeight = Dom.getElement<HTMLInputElement>(
-      "[name=resize-height]",
-      this.container
-    );
+    this.resizeWidth = this.createField_("resize-width", 1);
+    this.resizeHeight = this.createField_("resize-height", 1);
     this.smoothResize = Dom.getElement<HTMLInputElement>(
       "[name=smooth-resize-checkbox]",
       this.container
     );
 
-    this.frameSizeX = Dom.getElement<HTMLInputElement>(
-      "[name=frame-size-x]",
-      this.container
-    );
-    this.frameSizeY = Dom.getElement<HTMLInputElement>(
-      "[name=frame-size-y]",
-      this.container
-    );
-    this.frameOffsetX = Dom.getElement<HTMLInputElement>(
-      "[name=frame-offset-x]",
-      this.container
-    );
-    this.frameOffsetY = Dom.getElement<HTMLInputElement>(
-      "[name=frame-offset-y]",
-      this.container
-    );
+    this.frameSizeX = this.createField_("frame-size-x", 1);
+    this.frameSizeY = this.createField_("frame-size-y", 1);
+    this.frameOffsetX = this.createField_("frame-offset-x", 0);
+    this.frameOffsetY = this.createField_("frame-offset-y", 0);
 
     this.addEventListener(
       assertInitialized(this.singleImportType, "singleImportType"),
@@ -97,13 +84,6 @@ export class ImageImport extends AbstractImportStep {
       this.onImportTypeChange_
     );
 
-    this.addEventListener(this.resizeWidth, "keyup", this.onResizeInputKeyUp_);
-    this.addEventListener(this.resizeHeight, "keyup", this.onResizeInputKeyUp_);
-    this.addEventListener(this.frameSizeX, "keyup", this.onFrameInputKeyUp_);
-    this.addEventListener(this.frameSizeY, "keyup", this.onFrameInputKeyUp_);
-    this.addEventListener(this.frameOffsetX, "keyup", this.onFrameInputKeyUp_);
-    this.addEventListener(this.frameOffsetY, "keyup", this.onFrameInputKeyUp_);
-
     FileUtils.readImageFile(
       assertInitialized(this.file_, "file_"),
       this.onImageLoaded_.bind(this)
@@ -112,6 +92,55 @@ export class ImageImport extends AbstractImportStep {
     if (this.piskelController.isEmpty()) {
       assertInitialized(this.nextButton, "nextButton").textContent = "import";
     }
+  }
+
+  destroy(): void {
+    if (this.resizeSizeInput) {
+      this.resizeSizeInput.destroy();
+    }
+    if (this.fieldsValidation) {
+      this.fieldsValidation.destroy();
+    }
+    super.destroy();
+  }
+
+  /** A size field of the form, with a red border and no error icon. */
+  createField_(name: string, min: number, max?: number): NumberField {
+    return new NumberField({
+      placeholder: Dom.getElement<HTMLElement>(
+        `[data-number-field="${name}"]`,
+        this.container
+      ),
+      min,
+      max,
+      errorIcon: false
+    });
+  }
+
+  resizeFields_(): NumberField[] {
+    return [
+      assertInitialized(this.resizeWidth, "resizeWidth"),
+      assertInitialized(this.resizeHeight, "resizeHeight")
+    ];
+  }
+
+  sheetFields_(): NumberField[] {
+    return [
+      assertInitialized(this.frameSizeX, "frameSizeX"),
+      assertInitialized(this.frameSizeY, "frameSizeY"),
+      assertInitialized(this.frameOffsetX, "frameOffsetX"),
+      assertInitialized(this.frameOffsetY, "frameOffsetY")
+    ];
+  }
+
+  /**
+   * The value of a valid field. The next button is disabled while a field of
+   * the selected import type is invalid, so this only falls back to the field's
+   * minimum for the other type's fields.
+   */
+  valueOf_(field: NumberField | undefined): number {
+    const numberField = assertInitialized(field, "field");
+    return numberField.getValue() ?? numberField.min;
   }
 
   onNextClick(): void {
@@ -145,16 +174,14 @@ export class ImageImport extends AbstractImportStep {
           importType: this.getImportType_(),
           frameSizeX:
             this.getImportType_() === "single"
-              ? Number(assertInitialized(this.resizeWidth, "resizeWidth").value)
-              : this.sanitizeInputValue_(this.frameSizeX, 1),
+              ? this.valueOf_(this.resizeWidth)
+              : this.valueOf_(this.frameSizeX),
           frameSizeY:
             this.getImportType_() === "single"
-              ? Number(
-                  assertInitialized(this.resizeHeight, "resizeHeight").value
-                )
-              : this.sanitizeInputValue_(this.frameSizeY, 1),
-          frameOffsetX: this.sanitizeInputValue_(this.frameOffsetX, 0),
-          frameOffsetY: this.sanitizeInputValue_(this.frameOffsetY, 0),
+              ? this.valueOf_(this.resizeHeight)
+              : this.valueOf_(this.frameSizeY),
+          frameOffsetX: this.valueOf_(this.frameOffsetX),
+          frameOffsetY: this.valueOf_(this.frameOffsetY),
           smoothing: !!assertInitialized(this.smoothResize, "smoothResize")
             .checked,
           name: name
@@ -165,93 +192,81 @@ export class ImageImport extends AbstractImportStep {
   }
 
   onImportTypeChange_(): void {
-    if (this.getImportType_() === "single") {
-      // Using single image, so remove the frame grid
+    this.updateFrameGrid_();
+    this.updateNextButton_();
+  }
+
+  onFieldInput_(evt: Event): void {
+    const isResizeField = this.resizeFields_().some(
+      (field) => field.input === evt.target
+    );
+    // Select the import type of the field the user changed.
+    if (isResizeField) {
+      assertInitialized(this.singleImportType, "singleImportType").checked =
+        true;
+    } else {
+      assertInitialized(this.sheetImportType, "sheetImportType").checked = true;
+    }
+    this.onImportTypeChange_();
+  }
+
+  /** Disable the next button while a field of the selected import type is invalid. */
+  updateNextButton_(): void {
+    const fields =
+      this.getImportType_() === "single"
+        ? this.resizeFields_()
+        : this.sheetFields_();
+    const nextButton = assertInitialized(
+      this.nextButton,
+      "nextButton"
+    ) as HTMLButtonElement;
+    nextButton.disabled = !fields.every((field) => field.isValid());
+
+    // Explain why the button is disabled, in the tooltip of its wrapper: name
+    // the section of the first invalid field.
+    const wrapper = assertInitialized(
+      nextButton.parentElement,
+      "nextButton.parentElement"
+    );
+    const invalidField = fields.find((field) => !field.isValid());
+    const reason = invalidField
+      ? 'Fix fields for "' + this.getSectionName_(invalidField) + '"'
+      : "";
+    // Bootstrap reads the tooltip's text from data-original-title when it shows.
+    wrapper.setAttribute("data-original-title", reason);
+    if (!reason) {
+      $(wrapper).tooltip("hide");
+    }
+  }
+
+  /** The title of the section of a field, such as "Resize to" or "Offset". */
+  getSectionName_(field: NumberField): string {
+    const section = assertInitialized(
+      field.input.closest(".import-subsection"),
+      "section"
+    );
+    return Dom.getElement<HTMLElement>(
+      ".dialog-section-title",
+      section
+    ).textContent.trim();
+  }
+
+  /** Draw the frame grid for a spritesheet import, if all its fields are valid. */
+  updateFrameGrid_(): void {
+    const sheetFields = this.sheetFields_();
+    if (
+      this.getImportType_() === "single" ||
+      !sheetFields.every((field) => field.isValid())
+    ) {
       this.hideFrameGrid_();
     } else {
-      // Using spritesheet import, so draw the frame grid in the preview
-      const x = this.sanitizeInputValue_(this.frameOffsetX, 0);
-      const y = this.sanitizeInputValue_(this.frameOffsetY, 0);
-      const w = this.sanitizeInputValue_(this.frameSizeX, 1);
-      const h = this.sanitizeInputValue_(this.frameSizeY, 1);
-      this.drawFrameGrid_(x, y, w, h);
-    }
-  }
-
-  onResizeInputKeyUp_(evt: Event): void {
-    const from = (evt.target as HTMLElement).getAttribute("name");
-    if (this.importedImage_) {
-      this.synchronizeResizeFields_(
-        (evt.target as HTMLInputElement).value,
-        from
+      this.drawFrameGrid_(
+        this.valueOf_(this.frameOffsetX),
+        this.valueOf_(this.frameOffsetY),
+        this.valueOf_(this.frameSizeX),
+        this.valueOf_(this.frameSizeY)
       );
     }
-  }
-
-  onFrameInputKeyUp_(evt: Event): void {
-    if (this.importedImage_) {
-      this.synchronizeFrameFields_((evt.target as HTMLInputElement).value);
-    }
-  }
-
-  synchronizeResizeFields_(input: string, from: string | null): void {
-    let value = parseInt(input, 10);
-    if (isNaN(value)) {
-      value = 0;
-    }
-    const height = assertInitialized(
-      this.importedImage_,
-      "importedImage_"
-    ).height;
-    const width = assertInitialized(
-      this.importedImage_,
-      "importedImage_"
-    ).width;
-
-    // Select single image import type since the user changed a value here
-    assertInitialized(this.singleImportType, "singleImportType").checked = true;
-
-    if (from === "resize-width") {
-      assertInitialized(this.resizeHeight, "resizeHeight").value = String(
-        Math.round((value * height) / width)
-      );
-    } else {
-      assertInitialized(this.resizeWidth, "resizeWidth").value = String(
-        Math.round((value * width) / height)
-      );
-    }
-  }
-
-  synchronizeFrameFields_(input: string): void {
-    let value = parseInt(input, 10);
-    if (isNaN(value)) {
-      value = 0;
-    }
-
-    // Parse the frame input values
-    const frameSizeX = this.sanitizeInputValue_(this.frameSizeX, 1);
-    const frameSizeY = this.sanitizeInputValue_(this.frameSizeY, 1);
-    const frameOffsetX = this.sanitizeInputValue_(this.frameOffsetX, 0);
-    const frameOffsetY = this.sanitizeInputValue_(this.frameOffsetY, 0);
-
-    // Select spritesheet import type since the user changed a value here
-    assertInitialized(this.sheetImportType, "sheetImportType").checked = true;
-
-    // Draw the grid
-    this.drawFrameGrid_(frameOffsetX, frameOffsetY, frameSizeX, frameSizeY);
-  }
-
-  sanitizeInputValue_(
-    maybeInput: HTMLInputElement | undefined,
-    minValue: number
-  ): number {
-    const input = assertInitialized(maybeInput, "input");
-    let value = parseInt(input.value, 10);
-    if (value <= minValue || isNaN(value)) {
-      input.value = String(minValue);
-      value = minValue;
-    }
-    return value;
   }
 
   getImportType_(): string {
@@ -262,7 +277,7 @@ export class ImageImport extends AbstractImportStep {
     ) {
       return assertInitialized(this.sheetImportType, "sheetImportType").value;
     } else {
-      throw "Could not find the currently selected import type";
+      throw new Error("Could not find the currently selected import type");
     }
   }
 
@@ -286,13 +301,28 @@ export class ImageImport extends AbstractImportStep {
       fileName
     );
 
-    assertInitialized(this.resizeWidth, "resizeWidth").value = String(w);
-    assertInitialized(this.resizeHeight, "resizeHeight").value = String(h);
+    const [resizeWidth, resizeHeight] = this.resizeFields_();
+    // Also sets the resize fields to the image's size.
+    this.resizeSizeInput = new SizeInput({
+      widthInput: resizeWidth.input,
+      heightInput: resizeHeight.input,
+      initWidth: w,
+      initHeight: h
+    });
 
-    assertInitialized(this.frameSizeX, "frameSizeX").value = String(w);
-    assertInitialized(this.frameSizeY, "frameSizeY").value = String(h);
-    assertInitialized(this.frameOffsetX, "frameOffsetX").value = String(0);
-    assertInitialized(this.frameOffsetY, "frameOffsetY").value = String(0);
+    assertInitialized(this.frameSizeX, "frameSizeX").input.value = String(w);
+    assertInitialized(this.frameSizeY, "frameSizeY").input.value = String(h);
+    assertInitialized(this.frameOffsetX, "frameOffsetX").input.value = "0";
+    assertInitialized(this.frameOffsetY, "frameOffsetY").input.value = "0";
+
+    // Created after the SizeInput widget, to check both resize fields once they
+    // are synchronized.
+    const fields = [...this.resizeFields_(), ...this.sheetFields_()];
+    this.fieldsValidation = new NumberFieldGroup(fields);
+    for (const field of fields) {
+      this.addEventListener(field.input, "input", this.onFieldInput_);
+    }
+    this.updateNextButton_();
 
     assertInitialized(this.importPreview, "importPreview").innerHTML = "";
     assertInitialized(this.importPreview, "importPreview").appendChild(

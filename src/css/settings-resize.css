@@ -5,6 +5,10 @@
   width: 25%;
 }
 
+.resize-section .number-field {
+  margin-right: 8px;
+}
+
 .resize-anchor-container {
   position: relative;
   margin-top: 5px;

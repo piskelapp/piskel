@@ -24,6 +24,11 @@ Shared by all tabs at the top of the Export drawer:
   in sync with the scale and with each other (the aspect ratio is fixed).
 - `export.free-scale` Typing a resolution allows any scale, including
   fractional ones and scales above 32x.
+- `export.resolution-invalid` The resolution width and height must be whole
+  numbers from 1, with no upper limit. While a field is invalid, it gets a
+  red border and an error icon right after it, whose tooltip gives the
+  accepted values. An invalid value leaves the other field unchanged, and
+  the exports keep using the last valid resolution.
 - `export.saved` The scale, the last tab used (GIF by default) and
   **Loop repeatedly** are remembered across sessions.
 
@@ -72,4 +77,5 @@ Shared by all tabs at the top of the Export drawer:
 ## UI and shortcuts
 
 Export drawer in the right toolbar, with GIF, PNG, Zip and Others tabs.
-No shortcuts.
+The resolution's width, "x" and height stay on one line: in a narrow
+drawer, the row wraps after the "Resolution" label. No shortcuts.

@@ -2290,6 +2290,44 @@ export const assertImportType = async (
 export const getWizardField = (page: Page, name: string): Locator =>
   page.locator(`.current-step [name="${name}"]`);
 
+/**
+ * Check whether a size field of the current wizard step is shown as invalid:
+ * the wizard's fields only get a red border, without an error icon.
+ */
+export const assertWizardFieldInvalid = async (
+  page: Page,
+  name: string,
+  invalid: boolean
+): Promise<void> => {
+  const field = getWizardField(page, name);
+  await expect(field).toHaveAttribute("aria-invalid", String(invalid));
+  if (invalid) {
+    await expect(field).toHaveClass(/textfield-invalid/);
+  } else {
+    await expect(field).not.toHaveClass(/textfield-invalid/);
+  }
+};
+
+/**
+ * Check whether the next button of the current wizard step is enabled. When it
+ * is disabled, hovering it shows the reason; when enabled, hovering shows nothing.
+ */
+export const assertWizardNext = async (
+  page: Page,
+  expected: { enabled: true } | { enabled: false; reason: string }
+): Promise<void> => {
+  const nextButton = page.locator(".current-step .import-next-button");
+  if (expected.enabled) {
+    await expect(nextButton).toBeEnabled();
+  } else {
+    await expect(nextButton).toBeDisabled();
+  }
+  await page.locator(".current-step .import-next-wrapper").hover();
+  await assertTooltip(page, expected.enabled ? null : expected.reason);
+  await page.mouse.move(0, 0);
+  await expect(page.locator(".tooltip")).toBeHidden();
+};
+
 /** Type over the value of a field of the current wizard step */
 export const typeInWizardField = async (
   page: Page,
@@ -3234,6 +3272,60 @@ export const readZoom = async (page: Page): Promise<number> => {
     .locator(".drawing-zoom")
     .innerText();
   return parseFloat(text.slice(1));
+};
+
+/**
+ * Check whether a number field is shown as invalid: marked invalid, with its error
+ * icon next to it, holding the message of its tooltip. A valid field hides the icon.
+ */
+export const assertNumberFieldInvalid = async (
+  page: Page,
+  inputTestId: string,
+  errorTestId: string,
+  invalid: boolean,
+  message: string
+): Promise<void> => {
+  const error = testId(page, errorTestId);
+  await expect(testId(page, inputTestId)).toHaveAttribute(
+    "aria-invalid",
+    String(invalid)
+  );
+  if (invalid) {
+    await expect(error).toBeVisible();
+    await expect(error).toHaveText(message);
+  } else {
+    await expect(error).toBeHidden();
+  }
+};
+
+/**
+ * Check whether a size field of the resize panel ("resize-width", "default-height", ...)
+ * is shown as invalid
+ */
+export const assertSizeFieldInvalid = (
+  page: Page,
+  fieldName: string,
+  invalid: boolean
+): Promise<void> =>
+  assertNumberFieldInvalid(
+    page,
+    fieldName,
+    `${fieldName}-error`,
+    invalid,
+    "From 1 to 4096 (no decimals)"
+  );
+
+/** Check the open tooltip shows this text, or that no tooltip is open (null) */
+export const assertTooltip = async (
+  page: Page,
+  text: string | null
+): Promise<void> => {
+  if (text === null) {
+    await expect(page.locator(".tooltip")).toBeHidden();
+  } else {
+    await expect(page.locator(".tooltip")).toBeVisible();
+    await expect(page.locator(".tooltip .tooltip-inner")).toHaveText(text);
+  }
 };
 
 /** Check the size of the sprite shown in the bottom bar */

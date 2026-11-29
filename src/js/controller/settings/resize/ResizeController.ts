@@ -1,3 +1,4 @@
+import { Constants } from "@/Constants";
 import { Events } from "@/Events";
 import { app } from "@/app";
 import { Dom } from "@/utils/Dom";
@@ -5,6 +6,7 @@ import { ResizeUtils } from "@/utils/ResizeUtils";
 import { UserSettings } from "@/utils/UserSettings";
 import { assertInitialized } from "@/utils/core";
 import { AnchorWidget } from "@/widgets/AnchorWidget";
+import { NumberField, NumberFieldGroup } from "@/widgets/NumberField";
 import { SizeInput } from "@/widgets/SizeInput";
 import type { PublicPiskelController } from "@/controller/piskel/PublicPiskelController";
 import { AbstractSettingController } from "@/controller/settings/AbstractSettingController";
@@ -21,6 +23,9 @@ export class ResizeController extends AbstractSettingController {
   resizeContentCheckbox: HTMLInputElement | undefined;
   maintainRatioCheckbox: HTMLInputElement | undefined;
   sizeInputWidget: SizeInput | undefined;
+  widthField: NumberField | undefined;
+  heightField: NumberField | undefined;
+  sizeValidation: NumberFieldGroup | undefined;
 
   constructor(piskelController: PublicPiskelController) {
     super();
@@ -37,14 +42,22 @@ export class ResizeController extends AbstractSettingController {
   }
 
   init(): void {
-    this.widthInput = Dom.getElement<HTMLInputElement>(
-      '[name="resize-width"]',
-      this.container
-    );
-    this.heightInput = Dom.getElement<HTMLInputElement>(
-      '[name="resize-height"]',
-      this.container
-    );
+    this.widthField = new NumberField({
+      placeholder: Dom.getElement<HTMLElement>(
+        '[data-number-field="resize-width"]',
+        this.container
+      ),
+      max: Constants.MAX_DEFAULT_WIDTH
+    });
+    this.heightField = new NumberField({
+      placeholder: Dom.getElement<HTMLElement>(
+        '[data-number-field="resize-height"]',
+        this.container
+      ),
+      max: Constants.MAX_DEFAULT_HEIGHT
+    });
+    this.widthInput = this.widthField.input;
+    this.heightInput = this.heightField.input;
     this.resizeForm = Dom.getElement<HTMLFormElement>("form", this.container);
     this.resizeContentCheckbox = Dom.getElement<HTMLInputElement>(
       ".resize-content-checkbox",
@@ -59,8 +72,15 @@ export class ResizeController extends AbstractSettingController {
       widthInput: this.widthInput,
       heightInput: this.heightInput,
       initWidth: this.piskelController.getWidth(),
-      initHeight: this.piskelController.getHeight()
+      initHeight: this.piskelController.getHeight(),
+      max: Constants.MAX_DEFAULT_WIDTH
     });
+
+    // Created after the SizeInput widget, to check both fields once they are synchronized.
+    this.sizeValidation = new NumberFieldGroup(
+      [this.widthField, this.heightField],
+      Dom.getElement<HTMLInputElement>(".resize-button", this.container)
+    );
 
     const settings = UserSettings.get("RESIZE_SETTINGS");
     const origin =
@@ -99,22 +119,32 @@ export class ResizeController extends AbstractSettingController {
 
     this.anchorWidget.destroy();
     assertInitialized(this.sizeInputWidget, "sizeInputWidget").destroy();
+    assertInitialized(this.sizeValidation, "sizeValidation").destroy();
+    this.defaultSizeController.destroy();
     super.destroy();
   }
 
   onResizeFormSubmit_(evt: Event): void {
     evt.preventDefault();
 
+    // The button is disabled while a size is invalid: also guard any other way
+    // of submitting the form.
+    if (!assertInitialized(this.sizeValidation, "sizeValidation").validate()) {
+      return;
+    }
+    const width = assertInitialized(
+      assertInitialized(this.widthField, "widthField").getValue(),
+      "width"
+    );
+    const height = assertInitialized(
+      assertInitialized(this.heightField, "heightField").getValue(),
+      "height"
+    );
+
     const currentPiskel = this.piskelController.getPiskel();
     const piskel = ResizeUtils.resizePiskel(currentPiskel, {
-      width: parseInt(
-        assertInitialized(this.widthInput, "widthInput").value,
-        10
-      ),
-      height: parseInt(
-        assertInitialized(this.heightInput, "heightInput").value,
-        10
-      ),
+      width,
+      height,
       origin: assertInitialized(this.anchorWidget.getOrigin(), "origin"),
       resizeContent: assertInitialized(
         this.resizeContentCheckbox,
@@ -145,6 +175,8 @@ export class ResizeController extends AbstractSettingController {
     const target = evt.target as HTMLInputElement;
     if (target.checked) {
       assertInitialized(this.sizeInputWidget, "sizeInputWidget").enableSync();
+      // Enabling the sync may have changed the other field.
+      assertInitialized(this.sizeValidation, "sizeValidation").validate();
     } else {
       assertInitialized(this.sizeInputWidget, "sizeInputWidget").disableSync();
     }

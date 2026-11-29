@@ -29,7 +29,11 @@ Three tabs: Misc, Grid and Tile mode.
   opacity of a layer itself, set with the α button of the layer: the two are
   multiplied.
 - `settings.max-fps` **Maximum FPS** (Misc): upper bound of the preview
-  FPS slider, 24 by default. An invalid value is reverted. See
+  FPS slider, 24 by default. A whole number from 1, with no upper limit.
+  While the value is invalid, the field gets a red border and an error
+  icon right after it, whose tooltip gives the accepted values. Leaving
+  the field reverts an invalid value. An invalid value already saved by an
+  older version is replaced by the default value. See
   [preview.md](preview.md) for its effect on the sprite's FPS.
 - `settings.color-format` **Color format** (Misc): hex or RGB in the color
   pickers, hex by default.
@@ -53,9 +57,15 @@ Three tabs: Misc, Grid and Tile mode.
 ### Resize drawer
 
 - `settings.resize` **Resize canvas** sets a new width and height for all
-  frames and layers, in one undo step. No maximum is enforced.
+  frames and layers, in one undo step.
+- `settings.resize-invalid` Width and height must be whole numbers from 1
+  to 4096. While a field is empty, 0, not a whole number or too large, it
+  gets a red border and an error icon right after it, and the Resize
+  button is disabled. The icon's tooltip gives the accepted values; it
+  opens when the icon is hovered, focused or tapped, not while typing.
 - `settings.resize-ratio` **Maintain aspect ratio** links width and
-  height; unchecked, they can be set independently.
+  height; unchecked, they can be set independently. An invalid value
+  leaves the other field unchanged.
 - `settings.resize-content` **Resize canvas content** scales the pixels to
   the new size; otherwise the content keeps its size and is cropped or
   padded.
@@ -67,8 +77,9 @@ Three tabs: Misc, Grid and Tile mode.
   top-left by default.
 - `settings.default-size` **Default size**: width and height used for new
   sprites (32×32 out of the box), with a "Set default" button. Persisted
-  across reloads. An empty or 0 value keeps the previous default. Sizes above
-  4096 are capped, including a value already saved by an older version.
+  across reloads. Invalid sizes are shown and block the button as in
+  `settings.resize-invalid`. A size above 4096 already saved by an older
+  version is capped.
 
 ## UI and shortcuts
 

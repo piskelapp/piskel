@@ -4,6 +4,7 @@ import { Dom } from "@/utils/Dom";
 import { ResizeUtils } from "@/utils/ResizeUtils";
 import { UserSettings } from "@/utils/UserSettings";
 import { assertInitialized } from "@/utils/core";
+import { NumberField, NumberFieldGroup } from "@/widgets/NumberField";
 import type { PublicPiskelController } from "@/controller/piskel/PublicPiskelController";
 import { AbstractSettingController } from "@/controller/settings/AbstractSettingController";
 
@@ -13,6 +14,9 @@ export class DefaultSizeController extends AbstractSettingController {
   widthInput: HTMLInputElement | undefined;
   heightInput: HTMLInputElement | undefined;
   defaultSizeForm: HTMLElement | undefined;
+  widthField: NumberField | undefined;
+  heightField: NumberField | undefined;
+  sizeValidation: NumberFieldGroup | undefined;
 
   constructor(piskelController: PublicPiskelController) {
     super();
@@ -36,17 +40,30 @@ export class DefaultSizeController extends AbstractSettingController {
 
     const defaultSize = DefaultSizeController.getDefaultSize();
 
-    this.widthInput = Dom.getElement<HTMLInputElement>(
-      '[name="default-width"]',
-      this.container
-    );
-    this.heightInput = Dom.getElement<HTMLInputElement>(
-      '[name="default-height"]',
-      this.container
-    );
+    this.widthField = new NumberField({
+      placeholder: Dom.getElement<HTMLElement>(
+        '[data-number-field="default-width"]',
+        this.container
+      ),
+      max: Constants.MAX_DEFAULT_WIDTH
+    });
+    this.heightField = new NumberField({
+      placeholder: Dom.getElement<HTMLElement>(
+        '[data-number-field="default-height"]',
+        this.container
+      ),
+      max: Constants.MAX_DEFAULT_HEIGHT
+    });
+    this.widthInput = this.widthField.input;
+    this.heightInput = this.heightField.input;
 
     this.widthInput.value = String(defaultSize.width);
     this.heightInput.value = String(defaultSize.height);
+
+    this.sizeValidation = new NumberFieldGroup(
+      [this.widthField, this.heightField],
+      Dom.getElement<HTMLInputElement>(".default-size-button", this.container)
+    );
 
     this.defaultSizeForm = Dom.getElement<HTMLFormElement>(
       "form",
@@ -55,14 +72,30 @@ export class DefaultSizeController extends AbstractSettingController {
     this.addEventListener(this.defaultSizeForm, "submit", this.onFormSubmit_);
   }
 
+  destroy(): void {
+    this.sizeValidation?.destroy();
+    super.destroy();
+  }
+
   onFormSubmit_(evt: Event): void {
     evt.preventDefault();
 
-    const size = ResizeUtils.sanitizeSize(
-      assertInitialized(this.widthInput, "widthInput").value,
-      assertInitialized(this.heightInput, "heightInput").value,
-      DefaultSizeController.getDefaultSize()
-    );
+    // The button is disabled while a size is invalid: also guard any other way
+    // of submitting the form.
+    if (!assertInitialized(this.sizeValidation, "sizeValidation").validate()) {
+      return;
+    }
+
+    const size = {
+      width: assertInitialized(
+        assertInitialized(this.widthField, "widthField").getValue(),
+        "width"
+      ),
+      height: assertInitialized(
+        assertInitialized(this.heightField, "heightField").getValue(),
+        "height"
+      )
+    };
 
     UserSettings.set(UserSettings.DEFAULT_SIZE, size);
     $.publish(Events.CLOSE_SETTINGS_DRAWER);
