@@ -1,4 +1,4 @@
-# Fix input being ignored when the system clock goes backwards
+# Fix undo and redo being ignored when the system clock goes backwards
 
 **Status:** not started. Found while investigating flaky e2e tests on
 PR #1313, which did not introduce it.
@@ -8,23 +8,14 @@ PR #1313, which did not introduce it.
 The app uses wall-clock time (`Date.now()`, `new Date().getTime()`) to measure
 short intervals. When the system clock moves back, `now - last` goes negative,
 so the "has enough time passed?" check fails until the clock catches up. For a
-jump of 2.5 seconds, input is silently ignored for about 2.5 seconds.
-
-What users see:
-
-- **Strokes are cut short.** Mouse moves are dropped, so part of the drawing is
-  missing. This is the serious one.
-- **Undo and redo do nothing**, with no message. History itself is intact.
-- **Panning with the middle button picks a color instead.** The moves are
-  dropped, so the view doesn't move, and the release counts as a middle click,
-  which sets the primary color to the pixel under the cursor. This is what makes
-  the `undo-redo.not-recorded` e2e test flaky.
+jump of 2.5 seconds, **undo and redo do nothing** for about 2.5 seconds, with no
+message. History itself is intact.
 
 Who can hit it: anyone whose clock moves back, such as WSL2 or VMs that correct
 their clock, NTP corrections, or a manual time change. Setting the clock back by
-an hour would block drawing strokes and undo for about an hour. How common this
-is outside WSL2 is unknown. Daylight saving changes don't trigger it, because
-these values ignore time zones.
+an hour would block undo for about an hour. How common this is outside WSL2 is
+unknown. Daylight saving changes don't trigger it, because these values ignore
+time zones.
 
 ## Where to fix it
 
@@ -32,14 +23,12 @@ Use `performance.now()`, which never goes backwards, for interval checks:
 
 | Code | Check | Effect of a jump | Priority |
 | --- | --- | --- | --- |
-| `DrawingController.onMousemove_` | `MOUSEMOVE_THROTTLING` (10ms), uses `new Date().getTime()` | Mouse moves dropped | High |
 | `HistoryService.isLoadStateAllowed_` and `loadState` | `LOAD_STATE_INTERVAL` (50ms), `lastLoadState` | Undo and redo ignored | High |
 | `PreviewController.shouldRender_` and `render` | `RENDER_MINIMUM_DELAY` (300ms), `lastRenderTime` | Forced preview refresh delayed | Low |
 | `FunctionUtils.throttle` | Interval passed by the caller, used by `CurrentColorsService` | Update delayed, not lost | Low |
 
-`previousMousemoveTime` starts at 0 and `lastLoadState` at -1. `performance.now()`
-starts near 0 when the page loads, so check the first mouse move and first undo
-still work.
+`lastLoadState` starts at -1. `performance.now()` starts near 0 when the page
+loads, so check the first undo still works.
 
 **Leave these on `Date.now()`:** they are real timestamps, not intervals.
 
@@ -58,29 +47,6 @@ clamp, because those checks would otherwise have to handle a negative result too
 
 All on WSL2. A script comparing wall-clock and monotonic time measured the clock
 jumping back about 2.48 seconds every 32 seconds or so.
-
-Full e2e suite without retries:
-
-| Code | Runs | Failures per run |
-| --- | --- | --- |
-| `master`, 341 tests, 8 workers | 2 | 0, 1 |
-| PR #1313, 398 tests, 8 workers | 2 | 2, 4 |
-| PR #1313, 398 tests, 4 workers | 3 | 3, 1, 3 |
-| PR #1313, only `Date.now()` protected | 2 | 1, 1 |
-| PR #1313, `Date.now()` and `new Date()` protected | 3 | 0, 0, 0 |
-
-There were 11 clock jumps during the last three runs. Failures were mostly
-drawing replay tests ending in `KO`, a different set each run, which fits a jump
-hitting whichever tests are running at that moment. Fewer workers didn't help,
-which rules out load. CI on Ubuntu and macOS passed. Only 2 runs on `master`, so
-its lower failure count may just be chance.
-
-Moving the clock back 2.5 seconds at pixel 8 of a stroke across 20 pixels:
-
-```text
-no jump:   XXXXXXXXXXXXXXXXXXX.
-jump:      XXXXXXXX............
-```
 
 ## How to reproduce
 
@@ -131,13 +97,10 @@ await page.addInitScript(() => {
 
 ## Tests to add
 
-Follow `.claude/skills/e2e-tests/SKILL.md`. Each needs a spec claim, so add for
-example `canvas.clock-backwards` and `undo-redo.clock-backwards` to the specs.
+Follow `.claude/skills/e2e-tests/SKILL.md`. It needs a spec claim, so add for
+example `undo-redo.clock-backwards` to the spec.
 
-- Move the clock back in the middle of a stroke: the stroke has no gap.
 - Move the clock back between two undo presses: the second undo still applies.
-- Move the clock back before a middle-button pan: the view moves, and the
-  primary color doesn't change.
 
 `page.clock` may not suit these: it also fakes `performance.now()`, and after the
 fix the app would measure time with it, so check how it behaves. The script above
