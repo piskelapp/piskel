@@ -271,10 +271,9 @@ See [undo-redo.md](specs/undo-redo.md).
 - Changing the FPS is neither an undo step nor an unsaved change, although
   FPS is saved in `.piskel` files. Each history state stores the FPS, so
   undoing any other change also reverts the FPS.
-- Input is ignored while the system clock is behind its previous value,
-  because short intervals are measured with wall-clock time. Undo and redo do
-  nothing (`HistoryService.isLoadStateAllowed_`), and mouse moves are dropped,
-  which cuts strokes short (`DrawingController.onMousemove_`). On WSL2 the
+- Undo and redo do nothing while the system clock is behind its previous
+  value, because the interval between them is measured with wall-clock time
+  (`HistoryService.isLoadStateAllowed_`). On WSL2 the
   clock was measured jumping back about 2.5 seconds every 32 seconds, which
   also makes e2e tests flaky there. The `undo-redo.cap` e2e test retries its
   undo presses because of this: remove the retry when this is fixed. See

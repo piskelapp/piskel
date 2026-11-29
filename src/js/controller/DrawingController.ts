@@ -33,7 +33,6 @@ export class DrawingController {
   renderer: CachedFrameRenderer;
   compositeRenderer: CompositeRenderer;
   isClicked: boolean;
-  previousMousemoveTime: number;
   currentToolBehavior: BaseTool | null;
   resizeObserver: ResizeObserver | null;
   resizeTimer: number | undefined;
@@ -101,7 +100,6 @@ export class DrawingController {
 
     // State of drawing controller:
     this.isClicked = false;
-    this.previousMousemoveTime = 0;
     this.currentToolBehavior = null;
     this.resizeObserver = null;
   }
@@ -298,16 +296,7 @@ export class DrawingController {
       this._clientY = event.changedTouches[0].clientY;
     }
 
-    const currentTime = new Date().getTime();
-    // Throttling of the mousemove event:
-
-    if (
-      currentTime - this.previousMousemoveTime >
-      Constants.MOUSEMOVE_THROTTLING
-    ) {
-      this.moveTool_(Number(this._clientX), Number(this._clientY), event);
-      this.previousMousemoveTime = currentTime;
-    }
+    this.moveTool_(Number(this._clientX), Number(this._clientY), event);
   }
 
   /**

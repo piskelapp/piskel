@@ -45,7 +45,6 @@ export const Constants = {
   LEFT_BUTTON: 0,
   MIDDLE_BUTTON: 1,
   RIGHT_BUTTON: 2,
-  MOUSEMOVE_THROTTLING: 10,
 
   // TESTS
   DRAWING_TEST_FOLDER: "drawing",
