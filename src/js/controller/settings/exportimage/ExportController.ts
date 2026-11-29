@@ -109,6 +109,8 @@ export class ExportController extends AbstractSettingController {
         assertInitialized(this.sizeInputWidget, "sizeInputWidget").setWidth(
           this.piskelController.getWidth() * value
         );
+        // Setting the width from code fires no input event: check the fields here.
+        this.sizeValidation?.validate();
       }
       UserSettings.set(UserSettings.EXPORT_SCALE, value);
     }
