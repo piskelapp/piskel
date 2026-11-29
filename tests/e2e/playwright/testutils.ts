@@ -3230,6 +3230,40 @@ export const undo = async (page: Page): Promise<void> => {
   await page.keyboard.press(`${CMD_OR_CTRL}+z`);
 };
 
+/**
+ * Press undo and click a pixel right away, before the undo has finished loading
+ * (loading a history snapshot is asynchronous). Both are sent from the page in a
+ * single task, so the click always lands first, whatever the test speed.
+ */
+export const undoThenDrawBeforeUndoLoads = async (
+  page: Page,
+  col: number,
+  row: number
+): Promise<void> => {
+  // Wait for any pending relayout (DrawingController uses setTimeout(200) for relayout)
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 200)));
+  await page.evaluate(
+    ({ col, row }) => {
+      const { x, y } = window.pskl.app.drawingController.getScreenCoordinates(col, row);
+      document.body.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          keyCode: 90,
+          which: 90,
+          ctrlKey: true,
+          metaKey: true,
+          bubbles: true,
+        } as KeyboardEventInit)
+      );
+      const mouse = { clientX: x, clientY: y, button: 0, bubbles: true };
+      document
+        .querySelector("#drawing-canvas-container")
+        ?.dispatchEvent(new MouseEvent("mousedown", mouse));
+      window.dispatchEvent(new MouseEvent("mouseup", mouse));
+    },
+    { col, row }
+  );
+};
+
 /** Trigger redo via keyboard */
 export const redo = async (page: Page): Promise<void> => {
   await page.keyboard.press(`${CMD_OR_CTRL}+y`);
