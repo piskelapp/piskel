@@ -31,6 +31,7 @@ import {
   setUndoHistoryLimit,
   testId,
   undo,
+  undoThenDrawBeforeUndoLoads,
   viewBackupSession,
   wait,
   waitForEditorReady,
@@ -368,6 +369,97 @@ test.describe('Undo and Redo', () => {
     await page.click('[data-setting="user"]');
     await page.locator('[data-tab-id="grid"]').click();
     await expect(page.locator('.enable-grid-checkbox')).toBeChecked();
+  });
+
+  // ─── Change while loading ─────────────────────────────────────
+
+  test('a drawing made while an undo is loading should be kept', { tag: ['@undo-redo.change-while-loading'] }, async ({ page }) => {
+    // Draw two pixels on an empty sprite.
+    await openEditor(page);
+    await setPiskelFromGrid(page, gridFromRows(EMPTY));
+    await clickTool(page, 'tool-pen');
+    await drawAtPixel(page, 0, 0);
+    expect(await readPixelRows(page, 10, 10)).toEqual(PIXEL_AT_0_0);
+    await drawAtPixel(page, 1, 1);
+    expect(await readPixelRows(page, 10, 10)).toEqual(PIXELS_AT_0_0_AND_1_1);
+
+    // Undo, and draw a third pixel before the undo is applied.
+    await undoThenDrawBeforeUndoLoads(page, 2, 2);
+
+    // The undo is cancelled: all three pixels are there.
+    await wait(200);
+    const threePixels = [
+      'X.........',
+      '.X........',
+      '..X.......',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ];
+    expect(await readPixelRows(page, 10, 10)).toEqual(threePixels);
+
+    // The third pixel is a step of its own: undo removes it alone.
+    await undo(page);
+    await waitForGrid(page, 10, 10, PIXELS_AT_0_0_AND_1_1);
+  });
+
+  test('a drawing made while an undo is loading should be kept when the history is full', { tag: ['@undo-redo.change-while-loading', '@undo-redo.cap'] }, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+
+    await openEditor(page);
+    await setPiskelFromGrid(page, gridFromRows(EMPTY));
+    await clickTool(page, 'tool-pen');
+
+    // Use a history of 10 states, with a snapshot every 5 states.
+    await setUndoHistoryLimit(page, 10, 5);
+
+    // Fill the history: loading the sprite and 10 draws, one pixel each, on the first row.
+    for (let draws = 1; draws <= 10; draws++) {
+      await drawAtPixel(page, draws - 1, 0);
+      expect(await countDrawnPixels(page)).toBe(draws);
+    }
+    const firstRow = [
+      'XXXXXXXXXX',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ];
+    expect(await readPixelRows(page, 10, 10)).toEqual(firstRow);
+
+    // Undo, and draw on the second row before the undo is applied. This drawing goes
+    // over the limit, so the oldest states are dropped while the undo is loading.
+    await undoThenDrawBeforeUndoLoads(page, 0, 1);
+
+    // The undo is cancelled, without an error: all the pixels are there.
+    await wait(200);
+    expect(await readPixelRows(page, 10, 10)).toEqual([
+      'XXXXXXXXXX',
+      'X.........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ]);
+    expect(errors).toEqual([]);
+
+    // The new pixel is a step of its own: undo removes it alone.
+    await undo(page);
+    await waitForGrid(page, 10, 10, firstRow);
   });
 
   // ─── Throttle ─────────────────────────────────────────────────
