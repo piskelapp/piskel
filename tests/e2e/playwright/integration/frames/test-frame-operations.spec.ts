@@ -16,6 +16,7 @@ import {
   assertFrameThumbnail,
   createThreeFrames,
   deleteFrame,
+  doubleClickDeleteFrame,
   getAddLayerButton,
   gridFromRows,
   PIXEL_IN_FIRST_COLUMN,
@@ -85,6 +86,27 @@ const BLUE_FRAME = [
   '..........',
   '..........',
 ];
+
+/** Draw a red, a green and a blue frame (or only the first `count` ones), with a pixel at (0,0). */
+const drawRedGreenBlueFrames = async (page: Page, count = 3) => {
+  const frames: [string, string[]][] = [
+    ['#FF0000', RED_FRAME],
+    ['#00FF00', GREEN_FRAME],
+    ['#0000FF', BLUE_FRAME],
+  ];
+  await setPiskelFromGrid(page, gridFromRows(EMPTY));
+  await clickTool(page, 'tool-pen');
+  for (let i = 0; i < count; i++) {
+    if (i > 0) {
+      await getAddFrameButton(page).click();
+      await assertFrameCount(page, i + 1);
+    }
+    const [color, grid] = frames[i];
+    await setPrimaryColor(page, color);
+    await drawAtPixel(page, 0, 0);
+    await assertColorRows(page, grid, { frameIndex: i });
+  }
+};
 
 test.describe('Frame operations', () => {
 
@@ -198,6 +220,44 @@ test.describe('Frame operations', () => {
     await assertFrameCount(page, 2);
     await assertColorRows(page, RED_FRAME, { frameIndex: 0 });
     await assertColorRows(page, BLUE_FRAME, { frameIndex: 1 });
+  });
+
+  test('should delete two frames on a double click', { tag: ['@frames.delete', '@frames.fast-clicks'] }, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+
+    // Draw a red, a green and a blue frame.
+    await openEditor(page);
+    await drawRedGreenBlueFrames(page);
+
+    // Double-click the delete action of the red frame: the first click deletes
+    // it, the second one deletes the green frame, which moved up under the pointer.
+    await doubleClickDeleteFrame(page, 0);
+    await assertFrameCount(page, 1);
+    expect(await getCurrentPiskelFrameCount(page)).toBe(1);
+    await assertColorRows(page, BLUE_FRAME);
+    expect(errors).toEqual([]);
+  });
+
+  test('should keep the last frame on a double click', { tag: ['@frames.at-least-one', '@frames.fast-clicks'] }, async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+
+    // Draw a red and a green frame.
+    await openEditor(page);
+    await drawRedGreenBlueFrames(page, 2);
+
+    // Double-click the delete action of the red frame: the first click deletes
+    // it, the second one lands on the green frame, the only one left.
+    await doubleClickDeleteFrame(page, 0);
+    await assertFrameCount(page, 1);
+    expect(await getCurrentPiskelFrameCount(page)).toBe(1);
+    await assertColorRows(page, GREEN_FRAME);
+    expect(errors).toEqual([]);
+
+    // The list still works: add a frame.
+    await getAddFrameButton(page).click();
+    await assertFrameCount(page, 2);
   });
 
   test('should add multiple frames', { tag: ['@frames.add'] }, async ({ page }) => {
