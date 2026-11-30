@@ -272,6 +272,14 @@ test.describe('Export extras — scale slider', () => {
     const png = await downloadPngExport(page);
     expect(png.width).toBe(31);
     expect(png.height).toBe(4030);
+
+    // Press End on the slider, which already shows 31x: the resolution is
+    // 31x4030 again, and neither field shows the error icon.
+    await testId(page, 'export-scale-slider').press('End');
+    await expect(widthInput).toHaveValue('31');
+    await expect(heightInput).toHaveValue('4030');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, RESOLUTION_MESSAGE);
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', false, RESOLUTION_MESSAGE);
   });
 
   test('the saved scale and a typed resolution should stay within the scale slider and 4096', { tag: ['@export.scale', '@export.free-scale', '@export.saved'] }, async ({ page }) => {
@@ -300,5 +308,33 @@ test.describe('Export extras — scale slider', () => {
     await expect(testId(page, 'export-scale-text')).toContainText('31.5');
     const png = await downloadPngExport(page);
     expect(png.width).toBe(4096);
+
+    // Reload with the 2x2 sprite: the saved scale is still 32x.
+    await page.reload();
+    await waitForEditorReady(page);
+    await setPiskelFromGrid(page, gridFromColorRows(['R.', '..']));
+    await openExportSettingsPanel(page);
+    await expect(testId(page, 'export-width-input')).toHaveValue('64');
+    await expect(testId(page, 'export-scale-text')).toContainText('32');
+  });
+
+  test('a sprite larger than 4096 should be exported at its own size', { tag: ['@export.resolution-invalid'] }, async ({ page }) => {
+    // A sprite 4100 pixels wide and 1 pixel tall, as an imported image can be:
+    // the export drawer opens at 1x, with a valid resolution.
+    await openEditor(page);
+    await setPiskelFromGrid(page, gridFromColorRows(['R'.repeat(4100)]));
+    await openExportSettingsPanel(page);
+    const widthInput = testId(page, 'export-width-input');
+    await expect(widthInput).toHaveValue('4100');
+    await expect(testId(page, 'export-height-input')).toHaveValue('1');
+    const message = 'From 1 to 4100 (no decimals)';
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, message);
+
+    // One more pixel is invalid; the PNG export stays at the sprite's size.
+    await widthInput.fill('4101');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', true, message);
+    const png = await downloadPngExport(page);
+    expect(png.width).toBe(4100);
+    expect(png.height).toBe(1);
   });
 });

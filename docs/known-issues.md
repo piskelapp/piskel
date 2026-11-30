@@ -104,6 +104,15 @@ See [export.md](specs/export.md).
 - The "Selected frame" PNG is named `<title>-<n>.png.png`:
   `onDownloadSelectedFrameClick_` passes a name that already ends in
   `.png` to `downloadCanvas_`, which adds it again.
+- The resolution limit applies to one frame, not to the PNG spritesheet,
+  which is `columns × width` by `rows × height`: many frames at a large
+  resolution (e.g. 20 frames of 4096x4096 in one row) go past what the
+  browser can draw, and the export fails or is blank
+  (`PngExportController`). Found by reading, not reproduced.
+- The Export drawer reads the sprite size when it opens. If the sprite size
+  changes while it is open (e.g. undoing a resize), the end of the scale
+  slider, the resolution limit and the width/height ratio stay those of the
+  old size (`ExportController.init`). Found by reading, not reproduced.
 
 ## Frames
 

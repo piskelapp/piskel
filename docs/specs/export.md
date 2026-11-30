@@ -20,16 +20,20 @@ Shared by all tabs at the top of the Export drawer:
 
 - `export.scale` The **scale** slider goes from 1x to 32x (1x by default);
   pixels are replicated, never smoothed. It stops at the largest scale
-  that keeps the resolution within 4096.
+  that keeps the resolution within its limit (see below). A saved scale
+  larger than that is reduced for this sprite only: smaller sprites still
+  use it.
 - `export.resolution` The **resolution** width and height inputs are kept
   in sync with the scale and with each other (the aspect ratio is fixed).
-- `export.free-scale` Typing a resolution allows any scale, including
-  fractional ones and scales above 32x.
+- `export.free-scale` Typing a resolution allows any scale within its
+  limit, including fractional ones and scales above 32x.
 - `export.resolution-invalid` The resolution width and height must be whole
-  numbers from 1 to 4096. While a field is invalid, it gets a
-  red border and an error icon right after it, whose tooltip gives the
-  accepted values. An invalid value leaves the other field unchanged, and
-  the exports keep using the last valid resolution.
+  numbers from 1 to 4096, or to the sprite's largest side when it is
+  larger than 4096. While a field is invalid, it gets a red border and an
+  error icon right after it, whose tooltip gives the accepted values. An
+  invalid value leaves the other field unchanged, and the exports keep
+  using the last valid resolution. Picking a scale on the slider, even the
+  one it already shows, replaces an invalid resolution with a valid one.
 - `export.saved` The scale, the last tab used (GIF by default) and
   **Loop repeatedly** are remembered across sessions.
 
