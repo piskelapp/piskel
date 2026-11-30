@@ -1,3 +1,4 @@
+import { Constants } from "@/Constants";
 import { Events } from "@/Events";
 import { Dom } from "@/utils/Dom";
 import { UserSettings } from "@/utils/UserSettings";
@@ -11,6 +12,15 @@ import { GifExportController } from "./GifExportController";
 import { MiscExportController } from "./MiscExportController";
 import { PngExportController } from "./PngExportController";
 import { ZipExportController } from "./ZipExportController";
+
+/**
+ * Largest exported width or height, the same as the largest sprite. Browsers
+ * can't create (or run out of memory for) much larger images.
+ */
+const MAX_EXPORT_SIZE = Math.min(
+  Constants.MAX_DEFAULT_WIDTH,
+  Constants.MAX_DEFAULT_HEIGHT
+);
 
 const tabs = {
   png: {
@@ -39,8 +49,9 @@ export class ExportController extends AbstractSettingController {
   heightInput: HTMLInputElement | undefined;
   sizeInputWidget: SizeInput | undefined;
   widthField: NumberField | undefined;
+  heightField: NumberField | undefined;
   sizeValidation: NumberFieldGroup | undefined;
-  /** Zoom of the last valid width, used by the exports while the width is invalid. */
+  /** Zoom of the last valid size, used by the exports while the size is invalid. */
   lastValidZoom = 1;
 
   constructor(piskelController: PublicPiskelController) {
@@ -62,25 +73,37 @@ export class ExportController extends AbstractSettingController {
     this.addEventListener(this.scaleInput, "change", this.onScaleChange_);
     this.addEventListener(this.scaleInput, "input", this.onScaleChange_);
 
+    // The slider only offers the scales that give a valid size.
+    const maxScale = this.getMaxScale_();
+    this.scaleInput.max = String(maxScale);
+
     this.widthField = new NumberField({
       placeholder: Dom.getElement<HTMLElement>(
         '.export-resize [data-number-field="resize-width"]'
-      )
+      ),
+      max: MAX_EXPORT_SIZE
     });
     const heightField = new NumberField({
       placeholder: Dom.getElement<HTMLElement>(
         '.export-resize [data-number-field="resize-height"]'
-      )
+      ),
+      max: MAX_EXPORT_SIZE
     });
+    this.heightField = heightField;
     this.widthInput = this.widthField.input;
     this.heightInput = heightField.input;
-    const scale = UserSettings.get(UserSettings.EXPORT_SCALE);
+    // The saved scale may be too large for this sprite.
+    const scale = Math.min(
+      UserSettings.get(UserSettings.EXPORT_SCALE),
+      maxScale
+    );
     this.lastValidZoom = scale;
     this.sizeInputWidget = new SizeInput({
       widthInput: this.widthInput,
       heightInput: this.heightInput,
       initWidth: this.piskelController.getWidth() * scale,
       initHeight: this.piskelController.getHeight() * scale,
+      max: MAX_EXPORT_SIZE,
       onChange: this.onSizeInputChange_
     });
     // Created after the SizeInput widget, to check both fields once they are synchronized.
@@ -130,18 +153,33 @@ export class ExportController extends AbstractSettingController {
     assertInitialized(this.scaleInput, "scaleInput").value = String(
       Math.round(zoom)
     );
-    if (zoom >= 1 && zoom <= 32) {
+    // Only a zoom the slider can show: past its end, the slider would set the
+    // width back to its own scale.
+    if (zoom >= 1 && Math.round(zoom) <= this.getMaxScale_()) {
       this.onScaleChange_();
     }
   }
 
+  /** The largest whole scale that keeps the export within MAX_EXPORT_SIZE, from 1 to 32. */
+  getMaxScale_(): number {
+    const largestSide = Math.max(
+      this.piskelController.getWidth(),
+      this.piskelController.getHeight()
+    );
+    return Math.min(32, Math.max(1, Math.floor(MAX_EXPORT_SIZE / largestSide)));
+  }
+
   /**
-   * The export zoom from the width field. While the width is invalid, the zoom
-   * of the last valid width.
+   * The export zoom from the width field. While the width or the height is
+   * invalid, the zoom of the last valid size.
    */
   getExportZoom(): number {
     const width = assertInitialized(this.widthField, "widthField").getValue();
-    if (width !== null) {
+    const height = assertInitialized(
+      this.heightField,
+      "heightField"
+    ).getValue();
+    if (width !== null && height !== null) {
       this.lastValidZoom = width / this.piskelController.getWidth();
     }
     return this.lastValidZoom;

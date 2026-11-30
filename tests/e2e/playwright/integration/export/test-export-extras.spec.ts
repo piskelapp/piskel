@@ -19,9 +19,10 @@ import {
   setPiskelFromGrid,
   setPrimaryColor,
   testId,
+  waitForEditorReady,
 } from "../../testutils";
 
-const RESOLUTION_MESSAGE = '1 or more (no decimals)';
+const RESOLUTION_MESSAGE = 'From 1 to 4096 (no decimals)';
 
 // The sprites are 2x2 or 4x4, so that the exported images read at a glance.
 
@@ -207,5 +208,97 @@ test.describe('Export extras — scale slider', () => {
     await expect(heightInput).toHaveValue('8');
     await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, RESOLUTION_MESSAGE);
     await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', false, RESOLUTION_MESSAGE);
+  });
+
+  test('a width larger than 4096 is invalid and the exports keep the last valid size', { tag: ['@export.resolution', '@export.resolution-invalid'] }, async ({ page }) => {
+    await openEditor(page);
+    await setPiskelFromGrid(page, gridFromColorRows([
+      'R...',
+      '....',
+      '....',
+      '....',
+    ]));
+    await openExportSettingsPanel(page);
+
+    const widthInput = testId(page, 'export-width-input');
+    await widthInput.fill('8');
+    await widthInput.dispatchEvent('change');
+    await expect(testId(page, 'export-height-input')).toHaveValue('8');
+
+    // Just over the limit: the width shows the error icon, the height and the scale stay.
+    await widthInput.fill('4097');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', true, RESOLUTION_MESSAGE);
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', false, RESOLUTION_MESSAGE);
+    await expect(testId(page, 'export-height-input')).toHaveValue('8');
+    await expect(testId(page, 'export-scale-text')).toContainText('2');
+
+    // A huge width: the GIF and PNG exports are still 8x8.
+    await widthInput.fill('99999999999');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', true, RESOLUTION_MESSAGE);
+    const gif = await downloadGifExport(page);
+    expect(gif.width).toBe(8);
+    expect(gif.height).toBe(8);
+    const png = await downloadPngExport(page);
+    expect(png.width).toBe(8);
+    expect(png.height).toBe(8);
+
+    // The limit itself is valid, and the height follows.
+    await widthInput.fill('4096');
+    await expect(testId(page, 'export-height-input')).toHaveValue('4096');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, RESOLUTION_MESSAGE);
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', false, RESOLUTION_MESSAGE);
+  });
+
+  test('the scale slider and the resolution should stop at 4096 for a large sprite', { tag: ['@export.scale', '@export.resolution-invalid'] }, async ({ page }) => {
+    // A sprite 1 pixel wide and 130 pixels tall: the largest scale within 4096 is 31x.
+    await openEditor(page);
+    await setPiskelFromGrid(page, gridFromColorRows(Array(130).fill('R')));
+    await openExportSettingsPanel(page);
+    const widthInput = testId(page, 'export-width-input');
+    const heightInput = testId(page, 'export-height-input');
+
+    // Move the scale slider to its end: it stops at 31x, a 31x4030 resolution.
+    await testId(page, 'export-scale-slider').press('End');
+    await expect(widthInput).toHaveValue('31');
+    await expect(heightInput).toHaveValue('4030');
+    await expect(testId(page, 'export-scale-text')).toContainText('31');
+
+    // A width of 32 is valid, but makes the height 4160: the height shows the
+    // error icon, and the PNG export keeps the last valid resolution.
+    await widthInput.fill('32');
+    await expect(heightInput).toHaveValue('4160');
+    await assertNumberFieldInvalid(page, 'export-width-input', 'export-width-error', false, RESOLUTION_MESSAGE);
+    await assertNumberFieldInvalid(page, 'export-height-input', 'export-height-error', true, RESOLUTION_MESSAGE);
+    const png = await downloadPngExport(page);
+    expect(png.width).toBe(31);
+    expect(png.height).toBe(4030);
+  });
+
+  test('the saved scale and a typed resolution should stay within the scale slider and 4096', { tag: ['@export.scale', '@export.free-scale', '@export.saved'] }, async ({ page }) => {
+    // Export a 2x2 sprite at 32x: the scale of 32 is saved.
+    await openEditor(page);
+    await setPiskelFromGrid(page, gridFromColorRows(['R.', '..']));
+    await openExportSettingsPanel(page);
+    await testId(page, 'export-scale-slider').fill('32');
+    await expect(testId(page, 'export-width-input')).toHaveValue('64');
+
+    // Reload, switch to a sprite 130 pixels wide and 1 pixel tall, and open the
+    // export drawer again: the slider stops at 31x, and the saved scale gives way to it.
+    await page.reload();
+    await waitForEditorReady(page);
+    await setPiskelFromGrid(page, gridFromColorRows(['R'.repeat(130)]));
+    await openExportSettingsPanel(page);
+    const widthInput = testId(page, 'export-width-input');
+    await expect(widthInput).toHaveValue('4030');
+    await expect(testId(page, 'export-scale-text')).toContainText('31');
+
+    // Type a width of 4096, a scale of 31.5x: the width stays, the height follows.
+    await widthInput.fill('4096');
+    await widthInput.dispatchEvent('change');
+    await expect(widthInput).toHaveValue('4096');
+    await expect(testId(page, 'export-height-input')).toHaveValue('32');
+    await expect(testId(page, 'export-scale-text')).toContainText('31.5');
+    const png = await downloadPngExport(page);
+    expect(png.width).toBe(4096);
   });
 });
