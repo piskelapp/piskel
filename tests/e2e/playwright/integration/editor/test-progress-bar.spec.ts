@@ -79,7 +79,7 @@ test.describe('Progress bar', () => {
     await letTimePass(page, 2000);
     await pauseClock(page);
     await holdBackgroundWork(page);
-    await importFileInPaletteDialog(page, await createPngFileFromColors(page, 'hero.png', ['#ff0000', '#00ff00']));
+    await importFileInPaletteDialog(page, createPngFileFromColors('hero.png', ['#ff0000', '#00ff00']));
     await waitForHeldBackgroundWork(page);
 
     // The bar shows after 300 ms.

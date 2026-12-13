@@ -21,6 +21,7 @@ import {
   typeInWizardField,
   waitForGrid,
   assertColorRows,
+  assertFrameCount,
   assertSpriteSize,
   assertWizardFieldInvalid,
   assertWizardNext,
@@ -41,7 +42,7 @@ const openWizardWithImage = async (page: Page, rows: string[], name = 'image.png
     '..',
     '..',
   ]);
-  await browseImageFile(page, await createPngFile(page, name, rows));
+  await browseImageFile(page, createPngFile(name, rows));
 };
 
 /** Finish the import: an empty sprite asks for confirmation, then gets replaced */
@@ -308,20 +309,22 @@ test.describe('Importing as a spritesheet', () => {
 
   test('should skip fully transparent cells', { tag: ['@import.sheet-empty-cells'] }, async ({ page }) => {
     await importSpritesheet(page, [
-      'XX..',
-      'XX..',
+      'RG..',
+      'BR..',
       '....',
-      '..XX',
+      '..GB',
     ], { 'frame-size-x': '2', 'frame-size-y': '2' });
 
-    // Only the first and last cells make frames.
-    await assertLayerFrames(page, 0, [[
-      'XX',
-      'XX',
-    ], [
+    // Only the first and last cells make frames, with their colors.
+    await assertFrameCount(page, 2);
+    await assertColorRows(page, [
+      'RG',
+      'BR',
+    ], { frameIndex: 0 });
+    await assertColorRows(page, [
       '..',
-      'XX',
-    ]]);
+      'GB',
+    ], { frameIndex: 1 });
   });
 
   test('should ignore cells that do not fit in the image', { tag: ['@import.sheet-partial-cells'] }, async ({ page }) => {

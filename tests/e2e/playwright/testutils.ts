@@ -1,10 +1,11 @@
-import { Locator, Page, expect } from "@playwright/test";
+import { Locator, Page, expect, test } from "@playwright/test";
 import AdmZip from "adm-zip";
 import { decompressFrames, parseGIF } from "gifuct-js";
 import fs from "fs/promises";
 import os from "os";
 import nodePath from "path";
 import PNG from "png-ts";
+import zlib from "zlib";
 
 /** The modifier key for keyboard shortcuts: Meta on macOS, Control elsewhere. */
 export const CMD_OR_CTRL = os.platform() === "darwin" ? "Meta" : "Control";
@@ -34,7 +35,15 @@ export const assertEditorNotReady = async (page: Page) => {
   await expect(page.locator("#drawing-canvas-container canvas")).toHaveCount(0);
 };
 
+/**
+ * Open the editor. In a project whose metadata sets canvasReadProtection,
+ * canvas reads are altered as with simulateCanvasReadProtection.
+ */
 export const openEditor = async (page: Page) => {
+  const protection = test.info().project.metadata.canvasReadProtection;
+  if (protection) {
+    await simulateCanvasReadProtection(page, protection);
+  }
   await page.goto(EDITOR_PATH);
   await waitForEditorReady(page);
 };
@@ -648,31 +657,19 @@ export const clickTransform = async (
 };
 
 /**
- * Decode a PNG data URL via browser canvas and return pixel data.
+ * Decode a PNG data URL and return its pixels as [r, g, b, a] values.
  * Use this instead of comparing raw base64 strings, which vary across Chrome versions.
  */
-export const decodePngDataUrl = async (
-  page: Page,
+export const decodePngDataUrl = (
   dataUrl: string
-): Promise<{ width: number; height: number; pixels: number[][] }> => {
-  return page.evaluate(async (src: string) => {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const i = new Image();
-      i.onload = () => resolve(i);
-      i.onerror = reject;
-      i.src = src;
-    });
-    const canvas = document.createElement("canvas");
-    canvas.width = img.width;
-    canvas.height = img.height;
-    const ctx = canvas.getContext("2d")!;
-    ctx.drawImage(img, 0, 0);
-    const d = ctx.getImageData(0, 0, img.width, img.height).data;
-    const pixels: number[][] = [];
-    for (let i = 0; i < d.length; i += 4)
-      pixels.push([d[i], d[i + 1], d[i + 2], d[i + 3]]);
-    return { width: img.width, height: img.height, pixels };
-  }, dataUrl);
+): { width: number; height: number; pixels: number[][] } => {
+  const png = new PNG(Buffer.from(dataUrl.split(",")[1], "base64"));
+  const data = png.decodePixels();
+  const pixels: number[][] = [];
+  for (let i = 0; i < data.length; i += 4) {
+    pixels.push([data[i], data[i + 1], data[i + 2], data[i + 3]]);
+  }
+  return { width: png.width, height: png.height, pixels };
 };
 
 /** Simple async delay. Use sparingly — prefer waitFor for state checks. */
@@ -1499,7 +1496,7 @@ const readPreviewImage = async (page: Page) => {
     .locator("#animated-preview-container .background-image-frame-container")
     .evaluate((element) => getComputedStyle(element).backgroundImage);
   const dataUrl = backgroundImage.slice(5, -2); // strip url(" and ")
-  return await decodePngDataUrl(page, dataUrl);
+  return decodePngDataUrl(dataUrl);
 };
 
 /** Read the image shown by the animated preview as an ASCII art grid */
@@ -1970,35 +1967,68 @@ export const closeNotification = async (page: Page): Promise<void> => {
 /** A file that a test can drop on the editor or pick in a file chooser */
 type TestFile = { name: string; mimeType: string; base64: string };
 
+/**
+ * Encode a PNG file in Node, without a canvas, so that its pixels are exact
+ * even where canvas reads are altered. rgbaAt gives the [r, g, b, a] color of
+ * a pixel.
+ */
+const encodePng = (
+  width: number,
+  height: number,
+  rgbaAt: (x: number, y: number) => number[]
+): Buffer => {
+  const chunk = (type: string, data: Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(data.length);
+    const typeAndData = Buffer.concat([Buffer.from(type, "ascii"), data]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(zlib.crc32(typeAndData));
+    return Buffer.concat([length, typeAndData, crc]);
+  };
+  const header = Buffer.alloc(13);
+  header.writeUInt32BE(width, 0);
+  header.writeUInt32BE(height, 4);
+  header.writeUInt8(8, 8); // 8 bits per channel
+  header.writeUInt8(6, 9); // RGBA
+  // Each row starts with its filter type, 0 for none.
+  const rowLength = 1 + width * 4;
+  const rows = Buffer.alloc(height * rowLength);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      Buffer.from(rgbaAt(x, y)).copy(rows, y * rowLength + 1 + x * 4);
+    }
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", header),
+    chunk("IDAT", zlib.deflateSync(rows)),
+    chunk("IEND", Buffer.alloc(0))
+  ]);
+};
+
+/** The [r, g, b, a] color of a hex color, such as "#ff0000" */
+const hexToRgba = (hex: string): number[] => {
+  const match = hex.match(/^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i);
+  if (!match) {
+    throw new Error(`Not a hex color: ${hex}`);
+  }
+  return [...match.slice(1).map((channel) => parseInt(channel, 16)), 255];
+};
+
 /** Create a PNG file from an ASCII art grid: X and R are red, G green, B blue, K black, . transparent */
-export const createPngFile = async (
-  page: Page,
-  name: string,
-  rows: string[]
-): Promise<TestFile> => {
-  const base64 = await page.evaluate((rows) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = rows[0].length;
-    canvas.height = rows.length;
-    const context = canvas.getContext("2d")!;
-    const colors: Record<string, string> = {
-      X: "#FF0000",
-      R: "#FF0000",
-      G: "#00FF00",
-      B: "#0000FF",
-      K: "#000000"
-    };
-    rows.forEach((row, y) => {
-      [...row].forEach((pixel, x) => {
-        if (colors[pixel]) {
-          context.fillStyle = colors[pixel];
-          context.fillRect(x, y, 1, 1);
-        }
-      });
-    });
-    return canvas.toDataURL("image/png").split(",")[1];
-  }, rows);
-  return { name, mimeType: "image/png", base64 };
+export const createPngFile = (name: string, rows: string[]): TestFile => {
+  const colors: Record<string, string> = {
+    X: "#FF0000",
+    R: "#FF0000",
+    G: "#00FF00",
+    B: "#0000FF",
+    K: "#000000"
+  };
+  const file = encodePng(rows[0].length, rows.length, (x, y) => {
+    const color = colors[rows[y][x]];
+    return color ? hexToRgba(color) : [0, 0, 0, 0];
+  });
+  return { name, mimeType: "image/png", base64: file.toString("base64") };
 };
 
 /** Read a .piskel file saved on disk, such as one from downloadPiskelFile */
@@ -2423,24 +2453,13 @@ export const createGplFile = (name: string, colors: string[]): TestFile => {
   return createTextFile(name, ["GIMP Palette", ...lines, ""].join("\n"));
 };
 
-/** Create a PNG file with one row of pixels, one for each of these colors */
-export const createPngFileFromColors = async (
-  page: Page,
+/** Create a PNG file with one row of pixels, one for each of these hex colors */
+export const createPngFileFromColors = (
   name: string,
   colors: string[]
-): Promise<TestFile> => {
-  const base64 = await page.evaluate((colors) => {
-    const canvas = document.createElement("canvas");
-    canvas.width = colors.length;
-    canvas.height = 1;
-    const context = canvas.getContext("2d")!;
-    colors.forEach((color, x) => {
-      context.fillStyle = color;
-      context.fillRect(x, 0, 1, 1);
-    });
-    return canvas.toDataURL("image/png").split(",")[1];
-  }, colors);
-  return { name, mimeType: "image/png", base64 };
+): TestFile => {
+  const file = encodePng(colors.length, 1, (x) => hexToRgba(colors[x]));
+  return { name, mimeType: "image/png", base64: file.toString("base64") };
 };
 
 /** A list of distinct colors, as many as needed */
@@ -3827,4 +3846,99 @@ export const makeBrowserSavesHang = (page: Page): Promise<void> =>
 export const moveMouseAway = async (page: Page): Promise<void> => {
   await page.mouse.move(0, 0);
   await expect(page.locator(".tooltip")).toHaveCount(0);
+};
+
+/**
+ * How a browser alters what a page reads back from a canvas, to resist
+ * fingerprinting:
+ * - "noise": small changes to the colors, as Brave does, and Firefox and
+ *   Safari with some of their privacy settings.
+ * - "blank": opaque white pixels, as Firefox does with resistFingerprinting
+ *   until the user allows the site.
+ * - "random": random pixels.
+ */
+export type CanvasReadProtection = "noise" | "blank" | "random";
+
+/**
+ * Alter every pixel this page reads back from a canvas, with getImageData,
+ * toDataURL, toBlob or convertToBlob. Drawing on a canvas is unchanged, so the
+ * editor looks the same. openEditor calls it for the canvas-read projects of
+ * playwright.config.ts.
+ */
+const simulateCanvasReadProtection = (
+  page: Page,
+  protection: CanvasReadProtection
+): Promise<void> =>
+  page.addInitScript((protection: CanvasReadProtection) => {
+    // Opening the editor again in this page adds this script again.
+    if (Reflect.has(window, "canvasReadProtection")) {
+      return;
+    }
+    Reflect.set(window, "canvasReadProtection", protection);
+
+    const alterPixels = (data: Uint8ClampedArray) => {
+      for (let i = 0; i < data.length; i += 4) {
+        if (protection === "noise") {
+          // Move the red channel of each visible pixel one step towards the
+          // middle, so that reading pixels twice, as saving then loading does,
+          // changes them twice instead of undoing the first change.
+          if (data[i + 3] > 0) {
+            data[i] += data[i] < 128 ? 1 : -1;
+          }
+        } else if (protection === "blank") {
+          data.fill(255, i, i + 4);
+        } else {
+          for (let channel = 0; channel < 4; channel++) {
+            data[i + channel] = Math.floor(Math.random() * 256);
+          }
+        }
+      }
+    };
+
+    for (const context of [CanvasRenderingContext2D, OffscreenCanvasRenderingContext2D]) {
+      const getImageData = context.prototype.getImageData;
+      context.prototype.getImageData = function (...args: [number, number, number, number]) {
+        const imageData = getImageData.apply(this, args);
+        alterPixels(imageData.data);
+        return imageData;
+      };
+    }
+
+    // Encode a copy of the canvas, drawn from its altered pixels.
+    const alteredCopy = <T extends HTMLCanvasElement | OffscreenCanvas>(canvas: T, copy: T): T => {
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      if (canvas.width > 0 && canvas.height > 0) {
+        const context = canvas.getContext("2d") as CanvasRenderingContext2D;
+        const copyContext = copy.getContext("2d") as CanvasRenderingContext2D;
+        copyContext.putImageData(context.getImageData(0, 0, canvas.width, canvas.height), 0, 0);
+      }
+      return copy;
+    };
+    const copyCanvas = (canvas: HTMLCanvasElement) =>
+      alteredCopy(canvas, document.createElement("canvas"));
+
+    const { toDataURL, toBlob } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.toDataURL = function (...args) {
+      return toDataURL.apply(copyCanvas(this), args);
+    };
+    HTMLCanvasElement.prototype.toBlob = function (...args) {
+      toBlob.apply(copyCanvas(this), args);
+    };
+    const { convertToBlob } = OffscreenCanvas.prototype;
+    OffscreenCanvas.prototype.convertToBlob = function (...args) {
+      return convertToBlob.apply(alteredCopy(this, new OffscreenCanvas(1, 1)), args);
+    };
+  }, protection);
+
+/**
+ * Export createThreeFrames as an animated GIF, drawn in black. Leaves the
+ * editor of this page with the three frames.
+ */
+export const exportThreeFramesGif = async (page: Page): Promise<TestFile> => {
+  await openEditor(page);
+  await createThreeFrames(page);
+  await openExportSettingsPanel(page);
+  const { file } = await downloadGifExport(page);
+  return { name: "animation.gif", mimeType: "image/gif", base64: file.toString("base64") };
 };

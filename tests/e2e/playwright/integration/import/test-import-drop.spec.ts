@@ -1,6 +1,7 @@
 import test, { expect, Page } from "@playwright/test";
 import {
   answerNextConfirm,
+  assertColorRows,
   assertDialogOpen,
   assertFrameCount,
   assertNoDialogOpen,
@@ -52,17 +53,17 @@ test.describe('Dropping one image', () => {
     await openEditorWithEmptySprite(page);
 
     // Drop a 2x2 image on the second pixel of the third row.
-    const image = await createPngFile(page, 'small.png', [
-      'XX',
-      'X.',
+    const image = createPngFile('small.png', [
+      'RG',
+      'B.',
     ]);
     await dropFilesOnPixel(page, [image], 1, 2);
 
-    // It's centered there, in the current frame.
-    await waitForGrid(page, 4, 4, [
+    // It's centered there, in the current frame, with its colors.
+    await assertColorRows(page, [
       '....',
-      'XX..',
-      'X...',
+      'RG..',
+      'B...',
       '....',
     ]);
     await assertFrameCount(page, 1);
@@ -73,7 +74,7 @@ test.describe('Dropping one image', () => {
     await openEditorWithEmptySprite(page);
 
     // Drop a 3x3 image on the last pixel, where its center would push it out.
-    const image = await createPngFile(page, 'small.png', [
+    const image = createPngFile('small.png', [
       'XXX',
       'X..',
       'X..',
@@ -93,7 +94,7 @@ test.describe('Dropping one image', () => {
     await openEditorWithEmptySprite(page);
 
     // Drop a 4x4 image on the first pixel.
-    const image = await createPngFile(page, 'same-size.png', CHECKERED);
+    const image = createPngFile('same-size.png', CHECKERED);
     await dropFilesOnPixel(page, [image]);
 
     // It's drawn directly.
@@ -117,7 +118,7 @@ test.describe('Dropping one image', () => {
       await openEditorWithEmptySprite(page);
 
       // Drop the image.
-      const image = await createPngFile(page, 'large.png', rows);
+      const image = createPngFile('large.png', rows);
       await dropFilesOnPixel(page, [image]);
 
       // The wizard opens, and nothing is drawn yet.
@@ -132,8 +133,8 @@ test.describe('Dropping several images', () => {
     await openEditorWithEmptySprite(page);
 
     // Drop two images on the second pixel of the second row.
-    const firstImage = await createPngFile(page, 'first.png', ['X']);
-    const secondImage = await createPngFile(page, 'second.png', ['XX']);
+    const firstImage = createPngFile('first.png', ['X']);
+    const secondImage = createPngFile('second.png', ['XX']);
     await dropFilesOnPixel(page, [firstImage, secondImage], 1, 1);
 
     // Each image gets a new frame, and the original frame is unchanged.
@@ -158,8 +159,8 @@ test.describe('Dropping several images', () => {
     await openEditorWithEmptySprite(page);
 
     // Drop two images wider than the canvas.
-    const wideImage = await createPngFile(page, 'wide.png', ['XXXXXX']);
-    const otherWideImage = await createPngFile(page, 'other-wide.png', ['XXXXXX']);
+    const wideImage = createPngFile('wide.png', ['XXXXXX']);
+    const otherWideImage = createPngFile('other-wide.png', ['XXXXXX']);
     await dropFilesOnPixel(page, [wideImage, otherWideImage]);
 
     // They're drawn on new frames, and what doesn't fit is cut off.
