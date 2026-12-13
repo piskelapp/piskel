@@ -65,7 +65,7 @@ const wizard = (page: Page) => testId(page, "dialog");
 const openWizardOverSprite = async (page: Page, imageRows: string[]) => {
   await setPiskelFromGrid(page, gridFromRows(SPRITE_10X10));
   await waitForColorsToBeListed(page);
-  await browseImageFile(page, await createPngFile(page, "image.png", imageRows));
+  await browseImageFile(page, createPngFile("image.png", imageRows));
 };
 
 /** Go from the first step to the step that follows choosing to combine */
@@ -84,7 +84,7 @@ test.describe("Import wizard", () => {
     "offers to import directly over an empty sprite, with a long file name",
     { tag: ["@import.single-image", "@import.empty-sprite"] },
     async ({ page }) => {
-      await browseImageFile(page, await createPngFile(page, LONG_FILE_NAME, IMAGE_5X5));
+      await browseImageFile(page, createPngFile(LONG_FILE_NAME, IMAGE_5X5));
       await moveMouseAway(page);
 
       await expectVisualState(wizard(page), "wizard--image-empty-sprite-long-name");

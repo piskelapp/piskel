@@ -14,6 +14,7 @@ import {
   getAddLayerButton,
   getPrimaryColor,
   getSelectedToolId,
+  gridFromColorRows,
   gridFromRows,
   importPiskelFile,
   isCurrentPiskelEmpty,
@@ -102,16 +103,30 @@ const L_SHAPE = [
 test.describe('Undo and Redo', () => {
 
   test('should undo a pixel change', { tag: ['@undo-redo.shortcuts', '@undo-redo.recorded'] }, async ({ page }) => {
-    // Start from an empty sprite.
+    const bluePixel = [
+      'B.........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ];
+
+    // Start from a sprite with a blue pixel.
     await openEditor(page);
-    await setPiskelFromGrid(page, gridFromRows(EMPTY));
+    await setPiskelFromGrid(page, gridFromColorRows(bluePixel));
+    await assertColorRows(page, bluePixel);
 
     // Draw a red pixel.
     await clickTool(page, 'tool-pen');
     await setPrimaryColor(page, '#FF0000');
     await drawAtPixel(page, 2, 2);
     await assertColorRows(page, [
-      '..........',
+      'B.........',
       '..........',
       '..R.......',
       '..........',
@@ -123,9 +138,9 @@ test.describe('Undo and Redo', () => {
       '..........',
     ]);
 
-    // Undo removes it.
+    // Undo removes it, and the blue pixel keeps its color.
     await undo(page);
-    await assertColorRows(page, EMPTY);
+    await assertColorRows(page, bluePixel);
   });
 
   test('should redo after undo', { tag: ['@undo-redo.shortcuts'] }, async ({ page }) => {
