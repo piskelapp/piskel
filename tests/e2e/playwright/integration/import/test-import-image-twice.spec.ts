@@ -18,7 +18,7 @@ import {
 
 /** Import an image, replacing the sprite */
 const replaceWithImage = async (page: Page, rows: string[]) => {
-  await browseImageFile(page, await createPngFile(page, 'image.png', rows));
+  await browseImageFile(page, createPngFile('image.png', rows));
   await clickWizardNext(page);
   await assertWizardStep(page, 'select mode');
   await confirmReplacement(page, () => clickWizardReplace(page));

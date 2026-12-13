@@ -100,7 +100,7 @@ const startCombining = async (page: Page, spriteRows: string[], imageRows: strin
   await setPiskelFromGrid(page, gridFromRows(spriteRows));
   await waitForGrid(page, spriteRows[0].length, spriteRows.length, spriteRows);
   await waitForColorsToBeListed(page);
-  await browseImageFile(page, await createPngFile(page, 'image.png', imageRows));
+  await browseImageFile(page, createPngFile('image.png', imageRows));
   await clickWizardNext(page);
   await assertWizardStep(page, 'select mode');
   await clickWizardCombine(page);
@@ -326,7 +326,7 @@ test.describe('Insert location step', () => {
       await selectFrame(page, options.frameToSelect);
     }
     await waitForColorsToBeListed(page);
-    await browseImageFile(page, await createPngFile(page, 'image.png', imageRows));
+    await browseImageFile(page, createPngFile('image.png', imageRows));
     if (options.asSheet) {
       await selectImportType(page, 'sheet');
       await typeInWizardField(page, 'frame-size-x', '4');

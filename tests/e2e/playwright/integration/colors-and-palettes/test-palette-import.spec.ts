@@ -91,7 +91,7 @@ test.describe('Importing in the palette dialog', () => {
     await openEditorAndPaletteDialog(page);
 
     // An image with a repeated color.
-    await importFileInPaletteDialog(page, await createPngFileFromColors(page, 'hero.png', [RED, GREEN, RED, BLUE, GREEN]));
+    await importFileInPaletteDialog(page, createPngFileFromColors('hero.png', [RED, GREEN, RED, BLUE, GREEN]));
 
     await assertPaletteDialogColors(page, [RED, GREEN, BLUE]);
     await expect(getPaletteNameInput(page)).toHaveValue('hero.png palette');
@@ -101,7 +101,7 @@ test.describe('Importing in the palette dialog', () => {
     await openEditorAndPaletteDialog(page);
 
     // An image with its colors in a scrambled order.
-    await importFileInPaletteDialog(page, await createPngFileFromColors(page, 'colors.png', [BLUE, '#ffffff', RED, '#808080', GREEN, BLACK]));
+    await importFileInPaletteDialog(page, createPngFileFromColors('colors.png', [BLUE, '#ffffff', RED, '#808080', GREEN, BLACK]));
 
     // Very dark, very bright, grayish, then the others by hue.
     await assertPaletteDialogColors(page, [BLACK, '#ffffff', '#808080', RED, GREEN, BLUE]);
@@ -110,7 +110,7 @@ test.describe('Importing in the palette dialog', () => {
   test('should refuse an image with more than 256 colors', { tag: ['@colors-and-palettes.import-image-limit'] }, async ({ page }) => {
     await openEditorAndPaletteDialog(page);
 
-    await importFileInPaletteDialog(page, await createPngFileFromColors(page, 'many.png', createDistinctColors(257)));
+    await importFileInPaletteDialog(page, createPngFileFromColors('many.png', createDistinctColors(257)));
 
     // A message gives the number of colors, and the dialog is unchanged.
     await assertNotification(page, 'Could not import palette : Too many colors : 257');
@@ -121,7 +121,7 @@ test.describe('Importing in the palette dialog', () => {
   test('should accept an image with 256 colors', { tag: ['@colors-and-palettes.import-image-limit'] }, async ({ page }) => {
     await openEditorAndPaletteDialog(page);
 
-    await importFileInPaletteDialog(page, await createPngFileFromColors(page, 'many.png', createDistinctColors(256)));
+    await importFileInPaletteDialog(page, createPngFileFromColors('many.png', createDistinctColors(256)));
 
     await assertPaletteDialogColorCount(page, 256);
   });

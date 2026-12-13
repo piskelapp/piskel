@@ -24,7 +24,7 @@ test('Test importing a simple image', { tag: ['@import.browse-images', '@import.
   await waitForColorsToBeListed(page);
 
   // Import a 2x2 image, as a single image by default.
-  await browseImageFile(page, await createPngFile(page, 'image.png', [
+  await browseImageFile(page, createPngFile('image.png', [
     'RG',
     'B.',
   ]));
