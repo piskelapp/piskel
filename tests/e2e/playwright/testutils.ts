@@ -1063,6 +1063,18 @@ export const deleteFrame = async (
   await testId(page, "delete-frame-button").nth(frameIndex).click();
 };
 
+/**
+ * Double-click the delete action of a frame tile. Both clicks land at the
+ * same place, so the second one hits the tile that moved up under the pointer.
+ */
+export const doubleClickDeleteFrame = async (
+  page: Page,
+  frameIndex: number
+): Promise<void> => {
+  await getFrameTiles(page).nth(frameIndex).hover();
+  await testId(page, "delete-frame-button").nth(frameIndex).dblclick();
+};
+
 /** Duplicate a frame with the clone action of its tile */
 export const duplicateFrame = async (
   page: Page,
