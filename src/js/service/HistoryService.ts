@@ -185,6 +185,7 @@ export class HistoryService {
         );
         const onPiskelLoadedCb = this.onPiskelLoaded_.bind(
           this,
+          this.stateQueue,
           index,
           snapshotIndex
         );
@@ -216,7 +217,19 @@ export class HistoryService {
     return piskelSnapshot;
   }
 
-  onPiskelLoaded_(index: number, snapshotIndex: number, piskel: Piskel): void {
+  onPiskelLoaded_(
+    queue: HistoryState[],
+    index: number,
+    snapshotIndex: number,
+    piskel: Piskel
+  ): void {
+    // Loading a snapshot is asynchronous. If the history changed meanwhile (the user
+    // kept drawing, or the history was reset), the indexes no longer match the queue
+    // and replaying this state would erase the newer changes: drop it.
+    if (queue !== this.stateQueue) {
+      return;
+    }
+
     const originalSize = this.getPiskelSize_();
     piskel.setDescriptor(this.piskelController.getPiskel().getDescriptor());
     // propagate save path to the new piskel instance
