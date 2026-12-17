@@ -2938,6 +2938,7 @@ export const saveInBrowser = async (
 
 const EXPORT_DOWNLOAD_BUTTONS = {
   png: '[data-test-id="png-download-button"]',
+  selectedFrame: '[data-test-id="png-selected-frame-download-button"]',
   pixi: ".png-pixi-download-button",
   gif: '[data-test-id="gif-download-button"]',
   zip: '[data-test-id="zip-download-button"]',
