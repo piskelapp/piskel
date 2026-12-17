@@ -328,7 +328,7 @@ export class PngExportController extends AbstractSettingController {
       );
     }
 
-    const fileName = name + "-" + (frameIndex + 1) + ".png";
+    const fileName = name + "-" + (frameIndex + 1);
     this.downloadCanvas_(canvas, fileName);
   }
 }

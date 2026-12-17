@@ -302,6 +302,12 @@ test.describe('File names', () => {
     });
   }
 
-  // The selected frame gets a name ending in .png.png, so it isn't tested here: see
-  // docs/known-issues.md.
+  test('should name the selected frame export after the title and the frame number', { tag: ['@save-and-storage.file-names'] }, async ({ page }) => {
+    await openEditor(page);
+    await saveInBrowser(page, 'my sprite');
+    await openExportSettingsPanel(page);
+    await selectExportTab(page, 'png');
+
+    expect(await getDownloadFileName(page, () => getExportDownloadButton(page, 'selectedFrame').click())).toBe('my sprite-1.png');
+  });
 });
