@@ -70,6 +70,12 @@ You are still welcome to open a PR, but please note that complex or UX-impacting
 ### Setting up Development environment
 Have a look at the [wiki](https://github.com/piskelapp/piskel/wiki) to set up the development environment.
 
+To review a trusted, clean branch, fetch `origin/master` and run `npm run review:specs`.
+Throng runs the claim-tag check while Claude Code and Codex independently review
+the committed diff. Both signed-in CLIs receive the patch (text under 80 KB) and
+may incur charges. Check for secrets first. For the local tag check alone, run
+`npm run spec-check`. Verify the assertions themselves in either case.
+
 
 
 ## License
