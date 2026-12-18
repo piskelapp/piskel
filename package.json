@@ -29,6 +29,7 @@
     "lint": "biome check src/ tests/unit-tests/ && tsc --noEmit && node scripts/check-forbidden-patterns.js",
     "lint:fix": "biome check --write src/ tests/unit-tests/",
     "spec-check": "node scripts/spec-check.js",
+    "review:specs": "throng-review --base origin/master -- node scripts/spec-check.js --quiet",
     "build:desktop": "npm run lint && npm run build && node scripts/desktop.js",
     "build:mac": "npm run lint && npm run build && node scripts/desktop.js --platform=macos",
     "start:nw": "npm run build && nw",
@@ -49,6 +50,7 @@
   "devDependencies": {
     "@biomejs/biome": "2.4.10",
     "@jridgewell/remapping": "2.3.5",
+    "@mattbusel/throng-review": "https://github.com/Mattbusel/throng/releases/download/review-npm-v0.1.0/mattbusel-throng-review-0.1.0.tgz",
     "@playwright/test": "1.61.1",
     "@types/adm-zip": "0.5.8",
     "@vitest/browser-playwright": "5.1.0",
