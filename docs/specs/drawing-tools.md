@@ -41,7 +41,7 @@ Common to all drawing tools:
 | `drawing-tools.rectangle` | Rectangle | `R` | Hollow rectangle from press to release. | `shift`: square. |
 | `drawing-tools.circle` | Circle | `C` | Hollow ellipse inscribed in the dragged box. | `shift`: circle. |
 | `drawing-tools.move` | Move | `M` | Drags the frame content; pixels pushed outside are lost. | `alt`: wrap around the borders. `ctrl`: all layers. `shift`: all frames. |
-| `drawing-tools.lighten` | Lighten | `U` | Lightens pixels under the pen; repeated passes keep lightening. | `ctrl`: darken. |
+| `drawing-tools.lighten` | Lighten | `U` | Lightens pixels under the pen; repeated passes keep lightening, but moving within a pixel does not. | `ctrl`: darken. |
 | `drawing-tools.dithering` | Dithering | `T` | Draws a checkerboard alternating primary and secondary colors. |  |
 | `drawing-tools.color-picker` | Color picker | `O` | Click picks the color under the cursor as primary (right-click: secondary). |  |
 

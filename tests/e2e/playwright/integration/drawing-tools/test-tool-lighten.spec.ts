@@ -4,6 +4,7 @@ import {
   assertColorRows,
   clickTool,
   colorToInt,
+  dragInsidePixel,
   dragThereAndBack,
   drawAtPixel,
   getPixelColor,
@@ -96,6 +97,51 @@ test.describe('Lighten steps', () => {
     await expect.poll(() => getPixelColor(page, 0, 0)).toBe(colorToInt('#FF0F0F'));
     await drawAtPixel(page, 0, 0);
     await expect.poll(() => getPixelColor(page, 0, 0)).toBe(colorToInt('#FF1E1E'));
+  });
+
+  test('should lighten only once when moving within a pixel', { tag: ['@drawing-tools.lighten'] }, async ({ page }) => {
+    await openEditorWithLighten(page);
+
+    // Move the mouse around inside the first pixel, in a single stroke.
+    await dragInsidePixel(page, 0, 0);
+
+    // It went up by one step, like with a click, and the other pixels weren't touched.
+    await assertColorRows(page, [
+      '?RRR......',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ]);
+    expect(await getPixelColor(page, 0, 0)).toBe(colorToInt('#FF0F0F'));
+  });
+
+  test('should lighten again when coming back to a pixel in the same stroke', { tag: ['@drawing-tools.lighten'] }, async ({ page }) => {
+    await openEditorWithLighten(page);
+
+    // Go from the first pixel to the second one and back, in a single stroke.
+    await dragThereAndBack(page, 0, 0, 1, 0);
+
+    // The first pixel was passed over twice, the second one once.
+    await assertColorRows(page, [
+      '??RR......',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ]);
+    expect(await getPixelColor(page, 0, 0)).toBe(colorToInt('#FF1E1E'));
+    expect(await getPixelColor(page, 1, 0)).toBe(colorToInt('#FF0F0F'));
   });
 
   test('should lighten once per pixel with shift, with a stronger step', { tag: ['@drawing-tools.lighten-once'] }, async ({ page }) => {
