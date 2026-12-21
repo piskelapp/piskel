@@ -92,6 +92,8 @@ function bundleClassic({ rootDir, version }) {
         mangle: true,
         sourceMap: {
           content: map,
+          // Terser leaves the sources of an input map out by default.
+          includeSources: true,
           url: `${path.basename(minified)}.map`
         }
       });
