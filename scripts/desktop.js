@@ -57,6 +57,8 @@ const configs = {
       CFBundleShortVersionString: releaseVersion,
       NSHumanReadableCopyright: 'Copyright 2025 Piskel contributors',
       NSLocalNetworkUsageDescription: 'Piskel does not access the local network',
+      // nw-builder removes this key from the NW.js Info.plist files when unset.
+      LSFileQuarantineEnabled: true,
     },
   },
 };
