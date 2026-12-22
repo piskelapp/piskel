@@ -17,6 +17,8 @@ Let users experiment freely: any change to the sprite can be undone.
   that were current when the change was made.
 - `undo-redo.discard-redo` Making a new change after undoing discards the
   redo history.
+- `undo-redo.change-while-loading` A change made while an undo or redo is
+  still being applied is kept, and that undo or redo is cancelled.
 - `undo-redo.throttle` Repeated key presses are throttled so the editor
   stays responsive when undo is held down.
 - `undo-redo.memory-only` History is kept in memory only and starts fresh
