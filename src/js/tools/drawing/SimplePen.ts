@@ -98,6 +98,12 @@ export class SimplePen extends BaseTool {
     overlay: Frame,
     event: MouseEvent
   ): void {
+    if (col === this.previousCol && row === this.previousRow) {
+      // Still on the pixel the tool was last applied to. Applying it again would lighten the
+      // pixel at the rate of mousemove events, and add duplicates to the saved pixels.
+      return;
+    }
+
     if (
       Math.abs(col - Number(this.previousCol)) > 1 ||
       Math.abs(row - Number(this.previousRow)) > 1

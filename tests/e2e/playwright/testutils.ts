@@ -2790,6 +2790,20 @@ export const dragWithRightButton = async (
   await page.mouse.up({ button: "right" });
 };
 
+/** Press the mouse on a pixel, move it around without leaving that pixel, and release */
+export const dragInsidePixel = async (
+  page: Page,
+  col: number,
+  row: number
+): Promise<void> => {
+  const center = await getPixelScreenPosition(page, col, row);
+  await moveMouseOntoCanvas(page, center.x, center.y);
+  await page.mouse.down();
+  await page.mouse.move(center.x + 5, center.y, { steps: 5 });
+  await page.mouse.move(center.x - 5, center.y, { steps: 5 });
+  await page.mouse.up();
+};
+
 /** Drag from a pixel to another and back, in a single stroke */
 export const dragThereAndBack = async (
   page: Page,
