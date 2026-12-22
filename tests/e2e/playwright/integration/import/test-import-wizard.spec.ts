@@ -1,6 +1,7 @@
 import test, { expect, Page } from "@playwright/test";
 import {
   answerNextConfirm,
+  assertColorRows,
   assertCurrentFrame,
   assertCurrentLayer,
   assertDialogOpen,
@@ -28,11 +29,10 @@ import {
   combineInWizard,
   confirmReplacement,
   createPngFile,
-  createThreeFrames,
-  downloadGifExport,
   downloadPiskelFile,
   downloadPiskelFileFromSavePanel,
   drawAtPixel,
+  exportThreeFramesGif,
   fillSpriteNameAndDescription,
   getAddFrameButton,
   getAddLayerButton,
@@ -41,12 +41,8 @@ import {
   getWizardField,
   gridFromRows,
   openEditor,
-  openExportSettingsPanel,
   openSaveSettingsPanel,
   pickWizardAnchor,
-  PIXEL_IN_FIRST_COLUMN,
-  PIXEL_IN_SECOND_COLUMN,
-  PIXEL_IN_THIRD_COLUMN,
   readPiskelFile,
   readPixelRows,
   redo,
@@ -98,7 +94,7 @@ test.describe('Sprite name', () => {
     await openEditorWithSprite(page, EMPTY);
 
     // Import an image into the empty sprite.
-    await browseImageFile(page, await createPngFile(page, 'hero-idle.png', OTHER_DIAGONAL));
+    await browseImageFile(page, createPngFile('hero-idle.png', OTHER_DIAGONAL));
     await confirmReplacement(page, () => clickWizardNext(page));
 
     // The sprite is the image, named after the file.
@@ -131,7 +127,7 @@ test.describe('Confirming a replacement', () => {
       await openEditorWithSprite(page, rows);
 
       // Import an image and accept the confirmation.
-      await browseImageFile(page, await createPngFile(page, 'image.png', FIRST_ROW));
+      await browseImageFile(page, createPngFile('image.png', FIRST_ROW));
       const confirmation = answerNextConfirm(page, 'accept');
       await replaceWithImage(page);
       expect(await confirmation).toContain('This will replace your current animation');
@@ -145,7 +141,7 @@ test.describe('Confirming a replacement', () => {
       await openEditorWithSprite(page, rows);
 
       // Import an image and dismiss the confirmation.
-      await browseImageFile(page, await createPngFile(page, 'image.png', FIRST_ROW));
+      await browseImageFile(page, createPngFile('image.png', FIRST_ROW));
       const confirmation = answerNextConfirm(page, 'dismiss');
       await replaceWithImage(page);
       await confirmation;
@@ -159,15 +155,12 @@ test.describe('Confirming a replacement', () => {
 
 /** Export a sprite with three 10x10 frames as a GIF, then show another sprite */
 const createThreeFramesGifFile = async (page: Page) => {
-  await openEditor(page);
-  await createThreeFrames(page);
-  await openExportSettingsPanel(page);
-  const { file } = await downloadGifExport(page);
+  const gifFile = await exportThreeFramesGif(page);
   await setPiskelFromGrid(page, gridFromRows(DIAGONAL));
   await waitForGrid(page, 2, 2, DIAGONAL);
   await assertFrameCount(page, 1);
   await waitForColorsToBeListed(page);
-  return { name: 'animation.gif', mimeType: 'image/gif', base64: file.toString('base64') };
+  return gifFile;
 };
 
 /** Finish importing, replacing the sprite */
@@ -188,8 +181,44 @@ test.describe('Animated GIF as a single image', () => {
     await assertImportType(page, 'single');
     await replaceSpriteInWizard(page);
 
-    // Each frame of the GIF is a frame of the sprite.
-    await assertLayerFrames(page, 0, [PIXEL_IN_FIRST_COLUMN, PIXEL_IN_SECOND_COLUMN, PIXEL_IN_THIRD_COLUMN]);
+    // Each frame of the GIF is a frame of the sprite, with its black pixel.
+    await assertFrameCount(page, 3);
+    await assertColorRows(page, [
+      'K.........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ], { frameIndex: 0 });
+    await assertColorRows(page, [
+      '.K........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ], { frameIndex: 1 });
+    await assertColorRows(page, [
+      '..K.......',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+      '..........',
+    ], { frameIndex: 2 });
   });
 
   test('should resize every frame of the GIF', { tag: ['@import.animated-gif'] }, async ({ page }) => {
@@ -379,7 +408,7 @@ test.describe('Summary of the imported content', () => {
     await waitForColorsToBeListed(page);
 
     // Import an image bigger than the sprite, so that every step shows.
-    await browseImageFile(page, await createPngFile(page, 'hero.png', [
+    await browseImageFile(page, createPngFile('hero.png', [
       'XXX',
       'XXX',
       'XXX',
@@ -424,7 +453,7 @@ test.describe('Back button', () => {
     await waitForColorsToBeListed(page);
 
     // Import a 4x4 image resized to 3x3, and combine it.
-    await browseImageFile(page, await createPngFile(page, 'image.png', [
+    await browseImageFile(page, createPngFile('image.png', [
       'XXXX',
       'XXXX',
       'XXXX',
@@ -463,7 +492,7 @@ test.describe('Back button', () => {
     await waitForColorsToBeListed(page);
 
     // Choose a frame size and an offset for a spritesheet.
-    await browseImageFile(page, await createPngFile(page, 'image.png', [
+    await browseImageFile(page, createPngFile('image.png', [
       'XXXX',
       'XXXX',
       'XXXX',
@@ -497,7 +526,7 @@ test.describe('Back button', () => {
     await closeImportWizard(page);
 
     // An image starts on the image import step.
-    await browseImageFile(page, await createPngFile(page, 'image.png', FIRST_ROW));
+    await browseImageFile(page, createPngFile('image.png', FIRST_ROW));
     await assertNoWizardBackButton(page);
   });
 });
@@ -516,7 +545,7 @@ test.describe('Closing the wizard', () => {
       await waitForColorsToBeListed(page);
 
       // Go through the wizard, with an image bigger than the sprite, up to this step.
-      await browseImageFile(page, await createPngFile(page, 'image.png', [
+      await browseImageFile(page, createPngFile('image.png', [
         'XXX',
         'XXX',
         'XXX',
@@ -583,7 +612,7 @@ test.describe('Sprite properties after importing', () => {
     await setFps(page, 6);
 
     // Import an image into the empty sprite.
-    await browseImageFile(page, await createPngFile(page, 'image.png', FIRST_ROW));
+    await browseImageFile(page, createPngFile('image.png', FIRST_ROW));
     await confirmReplacement(page, () => clickWizardNext(page));
     await waitForGrid(page, 2, 2, FIRST_ROW);
 

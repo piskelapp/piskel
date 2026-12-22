@@ -211,6 +211,14 @@ See [preview.md](specs/preview.md).
 
 See [save-and-storage.md](specs/save-and-storage.md).
 
+- **Colors change in browsers that resist fingerprinting**
+  ([#1245](https://github.com/piskelapp/piskel/issues/1245)). Brave, and Firefox
+  and Safari with some privacy settings, alter what a page reads back from a
+  canvas. Piskel reads its pixels back from a canvas to save, undo and redo,
+  export, import, read a palette from an image and resize the content, so all
+  of these change colors in those browsers. Saving and loading again changes
+  them a little more each time. The `canvas-read-*` Playwright projects
+  simulate it, and only run the specs that already pass with it.
 - `SettingsController` registers a `localstorage` drawer whose template
   and controller no longer exist. Dead entry.
 - Loading `.piskel` files written by older model versions is only covered

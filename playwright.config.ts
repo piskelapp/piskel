@@ -2,6 +2,20 @@ import { defineConfig } from '@playwright/test';
 
 const baseUrl = 'http://localhost:9001';
 
+// Integration specs that pass where browsers alter canvas reads to resist
+// fingerprinting (see openEditor). Piskel reads its pixels back from a canvas
+// in many places (#1245): add a spec here once it passes in all three
+// canvas-read projects.
+const CANVAS_READ_SPECS: string[] = [];
+
+/** A project running CANVAS_READ_SPECS with canvas reads altered by this protection */
+const canvasReadProject = (protection: 'noise' | 'blank' | 'random') => ({
+  name: `canvas-read-${protection}`,
+  testDir: 'tests/e2e/playwright/integration',
+  testMatch: CANVAS_READ_SPECS,
+  metadata: { canvasReadProtection: protection },
+});
+
 export default defineConfig({
   outputDir: 'tests/e2e/playwright/tmp',
   snapshotPathTemplate: '{testDir}/{testFileDir}/snapshots/{arg}{ext}',
@@ -20,6 +34,9 @@ export default defineConfig({
       name: 'integration',
       testDir: 'tests/e2e/playwright/integration',
     },
+    canvasReadProject('noise'),
+    canvasReadProject('blank'),
+    canvasReadProject('random'),
     {
       // Committed baselines come only from the pinned Linux container on CI.
       // VISUAL_LOCAL=1 compares against a gitignored directory instead, to

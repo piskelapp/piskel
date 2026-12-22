@@ -224,7 +224,7 @@ test.describe('Current colors palette', () => {
     await openEditor(page);
 
     // A sprite that uses these colors in a scrambled order.
-    const image = await createPngFileFromColors(page, 'colors.png', [
+    const image = createPngFileFromColors('colors.png', [
       BLUE, '#ffffff', '#7a8a7a', '#1a0000', GREEN, '#ffe6e6', '#808080', RED, '#000000',
     ]);
     await setPiskelFromImageSrc(page, `data:image/png;base64,${image.base64}`);
@@ -281,7 +281,7 @@ test.describe('Palettes with many colors', () => {
     await openEditor(page);
 
     // A frame with 300 colors.
-    const image = await createPngFileFromColors(page, 'colors.png', createDistinctColors(300));
+    const image = createPngFileFromColors('colors.png', createDistinctColors(300));
     await setPiskelFromImageSrc(page, `data:image/png;base64,${image.base64}`);
 
     await assertPaletteSwatchCount(page, 256);
@@ -293,7 +293,7 @@ test.describe('Palettes with many colors', () => {
     await waitForGrid(page, 10, 10, EMPTY);
 
     // Import a spritesheet as two frames of 200 colors each, 400 colors in all.
-    const image = await createPngFileFromColors(page, 'colors.png', createDistinctColors(400));
+    const image = createPngFileFromColors('colors.png', createDistinctColors(400));
     await browseImageFile(page, image);
     await selectImportType(page, 'sheet');
     await typeInWizardField(page, 'frame-size-x', '200');

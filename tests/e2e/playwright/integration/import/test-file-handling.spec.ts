@@ -62,7 +62,7 @@ test.describe('File handling — image import', () => {
     await openEditorWithRedPixel(page);
 
     // Import a 2x2 image, as a single image by default.
-    await browseImageFile(page, await createPngFile(page, 'image.png', RGB_SPRITE));
+    await browseImageFile(page, createPngFile('image.png', RGB_SPRITE));
     await expect(page.locator('input[name="import-type"][value="single"]')).toBeChecked();
     await replaceSprite(page);
 
@@ -75,7 +75,7 @@ test.describe('File handling — image import', () => {
     await openEditorWithRedPixel(page);
 
     // Import a red and a blue frame side by side, as a spritesheet of 2x2 frames.
-    await browseImageFile(page, await createPngFile(page, 'spritesheet.png', [
+    await browseImageFile(page, createPngFile('spritesheet.png', [
       'RRBB',
       'RRBB',
     ]));
@@ -101,7 +101,7 @@ test.describe('File handling — image import', () => {
     await openEditorWithRedPixel(page);
 
     // A red and a green frame, inside a black border of one pixel.
-    await browseImageFile(page, await createPngFile(page, 'padded.png', [
+    await browseImageFile(page, createPngFile('padded.png', [
       'KKKKKK',
       'KRRGGK',
       'KRRGGK',

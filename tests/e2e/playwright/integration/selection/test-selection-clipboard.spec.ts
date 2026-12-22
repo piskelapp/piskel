@@ -382,7 +382,7 @@ test.describe('Pasting an image', () => {
     await openEditorWithRectangleSelect(page, EMPTY);
     await drawPixelWithPen(page, 3, 3, drawn);
 
-    await pasteClipboardImage(page, await createPngFile(page, 'image.png', [
+    await pasteClipboardImage(page, createPngFile('image.png', [
       'XX',
       'XX',
     ]));
@@ -432,7 +432,7 @@ test.describe('Pasting an image', () => {
     ]);
 
     // Paste an image of two red pixels on a diagonal, with transparent pixels between them.
-    await pasteClipboardImage(page, await createPngFile(page, 'image.png', [
+    await pasteClipboardImage(page, createPngFile('image.png', [
       'X.',
       '.X',
     ]));
@@ -457,7 +457,7 @@ test.describe('Pasting an image', () => {
     await getAddFrameButton(page).click();
     await assertCurrentFrame(page, 1);
 
-    await pasteClipboardImage(page, await createPngFile(page, 'image.png', [
+    await pasteClipboardImage(page, createPngFile('image.png', [
       'XX',
       'XX',
     ]));
@@ -470,7 +470,7 @@ test.describe('Pasting an image', () => {
     await openEditorWithRectangleSelect(page, EMPTY);
 
     // The image is 11 pixels wide, one more than the sprite.
-    await pasteClipboardImage(page, await createPngFile(page, 'image.png', [
+    await pasteClipboardImage(page, createPngFile('image.png', [
       'XXXXXXXXXXX',
       'XXXXXXXXXXX',
     ]));

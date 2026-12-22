@@ -18,7 +18,7 @@ test('Test importing a simple image over an empty one', { tag: ['@import.browse-
 
   // Import an image: as the sprite is empty, the first step finishes the import,
   // without asking whether to replace or combine. Only the replacement is confirmed.
-  await browseImageFile(page, await createPngFile(page, 'image.png', [
+  await browseImageFile(page, createPngFile('image.png', [
     'RG',
     'B.',
   ]));

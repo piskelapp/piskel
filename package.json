@@ -33,6 +33,7 @@
     "build:mac": "npm run lint && npm run build && node scripts/desktop.js --platform=macos",
     "start:nw": "npm run build && nw",
     "e2e": "npx playwright test --project=integration",
+    "e2e:canvas-read": "npx playwright test --project='canvas-read-*' --pass-with-no-tests",
     "e2e:interactive": "npx playwright test --ui",
     "visual": "npx playwright test --project=visual --workers=2",
     "visual:local": "VISUAL_LOCAL=1 npx playwright test --project=visual",
