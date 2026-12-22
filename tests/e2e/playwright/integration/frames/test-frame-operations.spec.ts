@@ -470,6 +470,23 @@ test.describe('Frame operations', () => {
     await expect(bottomHint).not.toBeInViewport();
   });
 
+  test('a frames list that fits should not scroll to its hidden hints', { tag: ['@frames.overflow'] }, async ({ page }) => {
+    await openEditor(page);
+    const topHint = testId(page, 'frame-list-top-hint');
+    const bottomHint = testId(page, 'frame-list-bottom-hint');
+    const firstTile = getFrameTiles(page).first();
+    const initialTileBox = await firstTile.boundingBox();
+
+    // Browsers also scroll containers that have no scrollbar to bring an
+    // element into view.
+    await bottomHint.evaluate((hint) => hint.scrollIntoView());
+
+    // The list did not move, and the hints are still hidden.
+    expect(await firstTile.boundingBox()).toEqual(initialTileBox);
+    await expect(topHint).not.toBeInViewport();
+    await expect(bottomHint).not.toBeInViewport();
+  });
+
   // Each operation applies to the three frames of createThreeFrames, with the
   // third frame current.
   const frameOperations: Array<{

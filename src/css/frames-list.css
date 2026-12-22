@@ -1,7 +1,9 @@
 .preview-list-wrapper {
   position: relative;
   height: 100%;
-  overflow: hidden;
+  /* The hints are placed outside the wrapper until they are needed. "hidden"
+     would let scroll-into-view scroll to them, "clip" never scrolls. */
+  overflow: clip;
 }
 
 .preview-list-scroller {
