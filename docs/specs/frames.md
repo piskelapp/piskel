@@ -23,6 +23,9 @@ Manage the frames of the animation: the timeline in the left column.
   of the frame after it and selects it.
 - `frames.delete` The tile's delete action removes the frame. Hidden when
   there is only one frame.
+- `frames.fast-clicks` Clicks on tile actions that come faster than the
+  list redraws, such as a double-click, each act on the tile under the
+  pointer at that click.
 - `frames.delete-selection` Deleting the current frame selects the
   previous one (or the new first frame).
 - `frames.reorder` Dragging a tile by its handle moves the frame. The

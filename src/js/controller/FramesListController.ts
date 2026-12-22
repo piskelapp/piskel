@@ -140,18 +140,24 @@ export class FramesListController {
       return;
     }
     const action = target.dataset.tileAction;
-    const index = parseInt(String(target.dataset.tileNumber), 10);
+    const tiles = assertInitialized(this.tiles, "tiles");
+    // The data-tile-number attributes are only refreshed on the next redraw,
+    // so a fast second click (e.g. a double click) would read a stale index.
+    // this.tiles is updated immediately and always matches the DOM.
+    const tile = target.closest<HTMLElement>(".preview-tile");
+    const index = tile ? tiles.indexOf(tile) : -1;
 
     if (action === ACTION.CLONE) {
       this.piskelController.duplicateFrameAt(index);
       const clonedTile = this.createPreviewTile_(index + 1);
-      this.previewList.insertBefore(
-        clonedTile,
-        assertInitialized(this.tiles, "tiles")[index].nextSibling
-      );
-      assertInitialized(this.tiles, "tiles").splice(index, 0, clonedTile);
+      this.previewList.insertBefore(clonedTile, tiles[index].nextSibling);
+      tiles.splice(index + 1, 0, clonedTile);
       this.updateScrollerOverflows();
     } else if (action === ACTION.DELETE) {
+      if (this.piskelController.getFrameCount() <= 1) {
+        // The delete button is hidden on the last frame, but only after a redraw.
+        return;
+      }
       this.piskelController.removeFrameAt(index);
       this.previewList.removeChild(
         assertInitialized(this.tiles, "tiles")[index]
