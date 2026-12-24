@@ -1,0 +1,44 @@
+/*
+ * Number field (NumberField widget, number-field-template): a text input and
+ * an error icon right after it, shown while the value is invalid. The message
+ * is the icon's tooltip; the text stays in the icon, clipped by its size, so
+ * screen readers still read it.
+ */
+.number-field {
+  white-space: nowrap;
+}
+
+/* The icon's margin is the only gap between the input and the icon. */
+.number-field > .number-field-input {
+  margin-right: 0;
+}
+
+.number-field-error {
+  display: inline-block;
+  vertical-align: middle;
+  width: 14px;
+  height: 14px;
+  margin-left: 6px;
+  overflow: hidden;
+  white-space: nowrap;
+  cursor: help;
+}
+
+.number-field-error[hidden] {
+  display: none;
+}
+
+.number-field-error::before {
+  content: "!";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--error-color);
+  color: black;
+  font-weight: bold;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+  text-indent: 0;
+}

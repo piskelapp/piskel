@@ -8,12 +8,12 @@
       <form action="" method="POST" name="resize-canvas-form">
         <div class="resize-section">
           <span  class="resize-section-title">Width</span>
-          <input type="text" class="textfield resize-size-field" autocomplete="off" name="resize-width"/>
+          <span data-number-field="resize-width" data-input-class="resize-size-field"></span>
           <span>px</span>
         </div>
         <div class="resize-section">
           <span  class="resize-section-title">Height</span>
-          <input type="text" class="textfield resize-size-field" autocomplete="off" name="resize-height"/>
+          <span data-number-field="resize-height" data-input-class="resize-size-field"></span>
           <span>px</span>
         </div>
         <div class="resize-section">
@@ -32,7 +32,7 @@
           <span  class="resize-section-title">Anchor</span>
           <div class="resize-anchor-container"></div>
         </div>
-        <input type="submit" class="button button-primary resize-button" value="Resize" />
+        <input type="submit" class="button button-primary resize-button" data-test-id="resize-button" value="Resize" />
       </form>
     </div>
     <!-- DEFAULT SIZE SECTION -->
@@ -43,15 +43,15 @@
       <form action="" method="POST" name="default-size-form">
         <div class="resize-section">
           <span  class="resize-section-title">Width</span>
-          <input type="text" class="textfield resize-size-field" autocomplete="off" name="default-width"/>
+          <span data-number-field="default-width" data-input-class="resize-size-field"></span>
           <span>px</span>
         </div>
         <div class="resize-section">
           <span  class="resize-section-title">Height</span>
-          <input type="text" class="textfield resize-size-field" autocomplete="off" name="default-height"/>
+          <span data-number-field="default-height" data-input-class="resize-size-field"></span>
           <span>px</span>
         </div>
-        <input type="submit" class="button button-primary default-size-button" value="Set default" />
+        <input type="submit" class="button button-primary default-size-button" data-test-id="default-size-button" value="Set default" />
       </form>
     </div>
   </div>

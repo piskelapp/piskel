@@ -1,0 +1,15 @@
+<div style="display:none">
+  <!-- Number field (NumberField widget): a text input and its error icon,
+       shown while the value is invalid. The icon's message is its tooltip; the
+       text stays in the icon, clipped, for screen readers.
+       No whitespace between the tags: a space would add to the gap before the
+       icon. -->
+  <script type="text/template" id="number-field-template">
+    <span class="number-field"><input type="text"
+        class="textfield number-field-input {{inputClass}}" autocomplete="off"
+        name="{{name}}" data-test-id="{{inputTestId}}"/><span
+        class="number-field-error" id="{{errorId}}" data-test-id="{{errorId}}"
+        title="{{message}}" rel="tooltip" data-placement="top"
+        tabindex="0" role="alert" hidden>{{message}}</span></span>
+  </script>
+</div>

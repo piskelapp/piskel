@@ -1,3 +1,5 @@
-html, body {
+html,
+body {
   --highlight-color: gold;
+  --error-color: #e53935;
 }
