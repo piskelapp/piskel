@@ -2148,6 +2148,16 @@ export const assertWizardSummary = async (
   ).toBeVisible();
 };
 
+/** Check the tooltip of the name shown by the current wizard step */
+export const assertWizardNameTooltip = async (
+  page: Page,
+  name: string
+): Promise<void> => {
+  await expect(
+    page.locator(".current-step .import-name .import-meta-value")
+  ).toHaveAttribute("title", name);
+};
+
 /** Run the action that replaces the sprite, and accept the confirmation */
 export const confirmReplacement = async (
   page: Page,
@@ -3028,6 +3038,14 @@ export const assertLocalSaveDates = async (
   ).toHaveText(dates);
 };
 
+/** Locator for a button of a local save. The title can contain quotes. */
+const getLocalSaveButton = (
+  page: Page,
+  action: "load" | "delete",
+  title: string
+) =>
+  page.locator(`[data-action="${action}"][data-name=${JSON.stringify(title)}]`);
+
 /** Click the delete button of a local save, and answer its confirmation */
 export const clickDeleteLocalSave = async (
   page: Page,
@@ -3037,7 +3055,7 @@ export const clickDeleteLocalSave = async (
   page.once("dialog", (dialog) =>
     accept ? dialog.accept() : dialog.dismiss()
   );
-  await page.locator(`[data-action="delete"][data-name="${title}"]`).click();
+  await getLocalSaveButton(page, "delete", title).click();
 };
 
 /** Load a sprite from the Browse Local Saves dialog, accepting the confirmation */
@@ -3046,7 +3064,7 @@ export const loadLocalSave = async (
   title: string
 ): Promise<void> => {
   page.once("dialog", (dialog) => dialog.accept());
-  await page.locator(`[data-action="load"][data-name="${title}"]`).click();
+  await getLocalSaveButton(page, "load", title).click();
 };
 
 /**

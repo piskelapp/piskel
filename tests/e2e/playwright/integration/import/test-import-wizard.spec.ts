@@ -15,6 +15,7 @@ import {
   assertSpriteDescription,
   assertSpriteName,
   assertWizardAnchor,
+  assertWizardNameTooltip,
   assertWizardStep,
   assertWizardSummary,
   browseImageFile,
@@ -415,6 +416,21 @@ test.describe('Summary of the imported content', () => {
 
     // The summary describes it.
     await assertWizardSummary(page, { name: 'adventurer', size: '2×2', frames: 2, layers: 2 });
+  });
+
+  test('should show a name with quotes as is', { tag: ['@import.step-summary'] }, async ({ page }) => {
+    await openEditorWithSprite(page, DIAGONAL);
+    await waitForColorsToBeListed(page);
+
+    // Import an image whose name would close the attribute it's in, and add another.
+    const name = '" data-injected="hero';
+    await browseImageFile(page, await createPngFile(page, `${name}.png`, DIAGONAL));
+    await clickWizardNext(page);
+
+    // The summary shows the whole name, also in its tooltip.
+    await assertWizardStep(page, 'select mode');
+    await assertWizardSummary(page, { name, size: '2×2', frames: 1, layers: 1 });
+    await assertWizardNameTooltip(page, name);
   });
 });
 
