@@ -172,6 +172,17 @@ test.describe('Layer operations', () => {
     expect(newName).toBe('Renamed Layer');
   });
 
+  test('should edit a layer name with quotes', { tag: ['@layers.rename'] }, async ({ page }) => {
+    await openEditor(page);
+    const name = `the "left" arm's glove`;
+    await renameCurrentLayer(page, name);
+    await assertLayerNames(page, [name]);
+
+    // Renaming it again starts with its whole name.
+    await testId(page, 'layer-edit-button').click();
+    await expect(testId(page, 'layer-name-input')).toHaveValue(name);
+  });
+
   test('should cancel rename with Escape', { tag: ['@layers.rename-cancel'] }, async ({ page }) => {
     await openEditor(page);
 

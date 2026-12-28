@@ -18,8 +18,8 @@ its colors, across the whole animation.
 - `layers.duplicate` `shift`+click on the add button duplicates the
   current layer instead, with all its frames. The copy is named
   "<name> (clone)", is inserted above the current layer, and is selected.
-- `layers.rename` The edit button or double-click opens an inline input.
-  `Enter` confirms. Confirming an empty name keeps the old one.
+- `layers.rename` The edit button or double-click opens an inline input
+  with the current name. `Enter` confirms. Confirming an empty name keeps the old one.
 - `layers.rename-cancel` `Escape` or clicking elsewhere (blur) cancels the
   rename.
 - `layers.move` Move up / down moves the current layer one step.

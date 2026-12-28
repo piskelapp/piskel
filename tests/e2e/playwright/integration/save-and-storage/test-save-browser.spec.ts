@@ -2,6 +2,8 @@ import test, { expect, Page } from "@playwright/test";
 import {
   answerNextConfirm,
   assertColorRows,
+  assertLocalSaves,
+  assertNoDialogOpen,
   waitForEditorReady,
   clickDeleteLocalSave,
   clickTool,
@@ -149,6 +151,27 @@ test.describe('Browse local saves dialog', () => {
     // Delete it, accepting the confirmation: it's no longer listed.
     await clickDeleteLocalSave(page, 'delete-me', { accept: true });
     await expect(savedName).not.toBeAttached();
+  });
+
+  test('should load and delete a sprite with quotes in its title', { tag: ['@save-and-storage.browse-local-load', '@save-and-storage.browse-local-delete'] }, async ({ page }) => {
+    // Save a sprite, then replace it with an empty one.
+    const title = `the "best" hero's walk`;
+    await openEditor(page);
+    await setPiskelFromGrid(page, gridFromColorRows(SAVED_SPRITE));
+    await saveInBrowser(page, title);
+    await setPiskelFromGrid(page, gridFromColorRows(EMPTY));
+
+    // Load the save: its pixels are back.
+    await openBrowseLocalSaves(page);
+    await assertLocalSaves(page, [title]);
+    await loadLocalSave(page, title);
+    await assertNoDialogOpen(page);
+    await assertColorRows(page, SAVED_SPRITE);
+
+    // Delete it: it's no longer listed.
+    await openBrowseLocalSaves(page);
+    await clickDeleteLocalSave(page, title, { accept: true });
+    await assertLocalSaves(page, []);
   });
 
   test('should list multiple saved piskels', { tag: ['@save-and-storage.browse-local'] }, async ({ page }) => {

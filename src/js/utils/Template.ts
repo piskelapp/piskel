@@ -56,9 +56,12 @@ export const Template = {
           value = Template.sanitize(value);
         }
 
+        // A function, as patterns such as $` are special in a replacement string,
+        // and would insert parts of the template.
+        const replacement = String(value);
         template = template.replace(
           new RegExp("\\{\\{" + key + "\\}\\}", "g"),
-          String(value)
+          () => replacement
         );
       }
     }
@@ -75,7 +78,8 @@ export const Template = {
   },
 
   /**
-   * Sanitize the provided string to make it safer for using in templates.
+   * Sanitize the provided string to make it safer for using in templates, as text
+   * or as the value of a quoted attribute.
    */
   sanitize(string: TemplateValue): string {
     const dummyEl = Template._getDummyEl();
@@ -83,7 +87,9 @@ export const Template = {
     // Apply the unsafe string as text content and
     dummyEl.textContent =
       string === null || string === undefined ? null : String(string);
-    const sanitizedString = dummyEl.innerHTML;
+    const sanitizedString = dummyEl.innerHTML
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
 
     dummyEl.innerHTML = "";
 
